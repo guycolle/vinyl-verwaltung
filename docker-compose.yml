@@ -4,12 +4,14 @@ services:
     build: .
     container_name: vinyl-verwaltung
     restart: unless-stopped
+    # Enough time to finish requests and close the database.
+    stop_grace_period: 30s
     ports:
       # The reverse proxy terminates TLS and forwards to this port.
       - "8080:8080"
     env_file: .env
     volumes:
-      # SQLite needs a local disk. On Unraid use the cache pool, not a /mnt/user share.
+      # SQLite needs a local disk, no network share. For Unraid see README.md.
       - ./data:/data
     # nobody:users, has to match the owner of the data folder.
     user: "99:100"

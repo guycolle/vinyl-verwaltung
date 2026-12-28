@@ -42,13 +42,7 @@ impl MockService {
         endpoints.image_hosts = vec!["127.0.0.1".to_owned()];
         endpoints.backoff = Duration::from_millis(5);
 
-        // One connection, because every connection has its own database in memory.
-        let db = sqlx::sqlite::SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect("sqlite::memory:")
-            .await
-            .unwrap();
-        sqlx::migrate!().run(&db).await.unwrap();
+        let db = crate::db::open_in_memory().await.unwrap();
         (HttpFactory::new(&config, db).unwrap(), config)
     }
 }

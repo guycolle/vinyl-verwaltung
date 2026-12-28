@@ -7,6 +7,7 @@ mod auth;
 mod collection;
 mod demo;
 mod manual;
+mod operation;
 mod photo;
 mod search;
 mod statistics;

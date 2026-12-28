@@ -39,6 +39,19 @@ pub async fn open(data_dir: &Path) -> Result<SqlitePool, DbError> {
     Ok(pool)
 }
 
+/// An empty database that disappears with the pool.
+pub async fn open_in_memory() -> Result<SqlitePool, DbError> {
+    // One connection, because every connection has its own database in memory.
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .idle_timeout(None)
+        .max_lifetime(None)
+        .connect("sqlite::memory:")
+        .await?;
+    MIGRATOR.run(&pool).await?;
+    Ok(pool)
+}
+
 /// Fails if the database cannot answer a query.
 pub async fn ping(pool: &SqlitePool) -> Result<(), sqlx::Error> {
     sqlx::query("SELECT 1").execute(pool).await?;

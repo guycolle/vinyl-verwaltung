@@ -1,13 +1,234 @@
 # Vinyl-Verwaltung
 
-Selbst gehostete Web-App zur Verwaltung einer Vinyl-Sammlung. Die Anforderungen stehen in [AGENT_PROMPT.md](AGENT_PROMPT.md).
+Selbst gehostete Web-App für eine Plattensammlung. Barcode scannen oder Cover fotografieren, Pressung wählen, aufnehmen. Mehrere Benutzer, jeder mit eigener Bibliothek und Wunschliste. Anmeldung mit Microsoft Entra ID.
+
+Die Anforderungen stehen in [AGENT_PROMPT.md](AGENT_PROMPT.md), die Abweichungen davon [am Ende](#abweichungen-von-den-anforderungen).
+
+**Inhalt:** [Voraussetzungen](#voraussetzungen) · [Entra](#1-app-in-entra-registrieren) · [Zugänge](#2-zugänge-für-die-datenquellen) · [Unraid](#3-installation-auf-unraid) · [Reverse Proxy](#4-reverse-proxy) · [Prüfen](#5-prüfen) · [Konfiguration](#konfiguration) · [Backup und Restore](#backup-und-restore) · [Fehlersuche](#fehlersuche) · [Datenquellen](#datenquellen-und-ihre-bedingungen) · [Entwicklung](#entwicklung)
+
+## Voraussetzungen
+
+- Unraid oder ein anderer Docker-Host mit x86-64
+- Reverse Proxy mit TLS-Zertifikat. Ohne HTTPS gibt der Browser die Kamera nicht frei, und die Anmeldung funktioniert nicht.
+- Ein Microsoft-Entra-Mandant, in dem du Apps registrieren darfst
+
+In dieser Anleitung heisst die Adresse der App `https://vinyl.example.com`.
+
+## 1. App in Entra registrieren
+
+1. Im [Microsoft Entra Admin Center](https://entra.microsoft.com) anmelden. Die Rolle «Anwendungsentwickler» genügt.
+2. **Entra ID** → **App-Registrierungen** → **Neue Registrierung** (App registrations → New registration).
+3. Name: `Vinyl-Verwaltung`.
+4. Unterstützte Kontotypen: nur Konten in diesem Verzeichnis (Single tenant). Gäste des Verzeichnisses gehören dazu.
+5. Umleitungs-URI: Plattform **Web**, Adresse `https://vinyl.example.com/auth/callback`. Sie muss genau `APP_URL` plus `/auth/callback` entsprechen.
+6. **Registrieren**. Auf der Übersicht stehen zwei Werte:
+   - Anwendungs-ID (Client) → `ENTRA_CLIENT_ID`
+   - Verzeichnis-ID (Mandant) → `ENTRA_TENANT_ID`
+7. **Zertifikate & Geheimnisse** → **Neuer geheimer Clientschlüssel**. Die Spalte **Wert** sofort kopieren → `ENTRA_CLIENT_SECRET`. Später zeigt Entra den Wert nicht mehr. Die Spalte «Geheime ID» ist der falsche Wert.
+8. Das Ablaufdatum in den Kalender eintragen. Nach höchstens 24 Monaten läuft der Schlüssel ab, und niemand kann sich mehr anmelden, bis ein neuer eingetragen ist.
+
+API-Berechtigungen und Einstellungen für implizite Tokens sind nicht nötig.
+
+**Wer darf hinein?** `ALLOWED_USERS` enthält Objekt-IDs oder E-Mail-Adressen, getrennt mit Komma. Die Objekt-ID steht unter **Entra ID** → **Benutzer** → Benutzer wählen → **Objekt-ID**. Sie ist die bessere Wahl, weil sie sich nie ändert und nicht an eine andere Person übergehen kann. Wer nicht auf der Liste steht, wird nach der Anmeldung abgewiesen. Wer von der Liste gestrichen wird, verliert den Zugriff nach dem Neustart des Containers sofort, auch mit offener Sitzung.
+
+## 2. Zugänge für die Datenquellen
+
+| Dienst | Wo | Variable |
+| --- | --- | --- |
+| Discogs | [Einstellungen → Entwickler](https://www.discogs.com/settings/developers) → «Generate new token» | `DISCOGS_TOKEN` |
+| OpenRouter | [Keys](https://openrouter.ai/settings/keys), am besten mit einem Kreditlimit | `OPENROUTER_API_KEY` |
+| Last.fm (freiwillig) | [API-Konto](https://www.last.fm/api/account/create) | `LASTFM_API_KEY` |
+
+MusicBrainz, Cover Art Archive und Wikipedia brauchen keinen Schlüssel.
+
+**Modell wählen:** `OPENROUTER_MODEL` ist die Kennung aus der [Modellliste](https://openrouter.ai/models?input_modalities=image&supported_parameters=structured_outputs) in der Form `anbieter/modell`. Das Modell muss Bilder lesen und «structured outputs» beherrschen. Die App schliesst Anbieter aus, die Anfragen speichern. Ein Modell, das nur bei solchen Anbietern läuft, meldet deshalb einen Fehler. `check-sources` zeigt das ([Prüfen](#5-prüfen)).
+
+## 3. Installation auf Unraid
+
+### Image bereitstellen
+
+Der Workflow [ci.yml](.github/workflows/ci.yml) baut das Image nach jedem Push auf `main` und legt es unter `ghcr.io/guycolle/vinyl-verwaltung` ab. Weil das Repository privat ist, ist auch das Image privat. Zwei Wege:
+
+- **Image öffentlich stellen:** auf GitHub unter Packages → vinyl-verwaltung → Package settings → Change visibility. Es enthält keine Zugangsdaten und keine Daten.
+- **Auf Unraid anmelden:** ein Token (classic) mit dem Recht `read:packages` erstellen, dann im Terminal `docker login ghcr.io`. Unraid lädt sein System beim Start in den Arbeitsspeicher, die Anmeldung kann deshalb nach einem Neustart fehlen.
+
+Ohne GitHub geht es auch: `docker build -t vinyl-verwaltung .` im Projektordner, danach im Template als Repository `vinyl-verwaltung` eintragen.
+
+### Container anlegen
+
+1. [unraid/vinyl-verwaltung.xml](unraid/vinyl-verwaltung.xml) als `/boot/config/plugins/dockerMan/templates-user/my-vinyl-verwaltung.xml` auf den USB-Stick von Unraid kopieren.
+2. **Docker** → **Add Container** → bei **Template** `vinyl-verwaltung` wählen.
+3. Alle Felder ausfüllen. In der erweiterten Ansicht bei «WebUI» und «Icon URL» `vinyl.example.com` durch die eigene Adresse ersetzen.
+4. Session Secret erzeugen, zum Beispiel im Terminal von Unraid mit `openssl rand -base64 48`.
+5. **Apply**.
+
+Fehlt eine Angabe, beendet sich der Container. Das Log nennt dann alle fehlenden oder ungültigen Variablen auf einmal.
+
+### Speicherort der Daten
+
+SQLite braucht einen lokalen Datenträger. Der Ordner `appdata` gehört auf einen Pool (Cache), nicht auf das Array und nicht auf eine Netzwerkfreigabe. Empfohlen ist, für die Freigabe `appdata` den exklusiven Zugriff zu nutzen (Settings → Global Share Settings → Permit exclusive shares). Dann umgeht `/mnt/user/appdata` die FUSE-Schicht, über die es bei SQLite Berichte von beschädigten Datenbanken gibt. Alternativ den Pfad direkt auf den Pool legen, zum Beispiel `/mnt/cache/appdata/vinyl-verwaltung`. Den Pfad nach der Installation nicht mehr wechseln, ohne die Daten mitzunehmen.
+
+Der Container läuft als Benutzer 99:100 (nobody:users), wie auf Unraid üblich. Meldet das Log, dass das Datenverzeichnis nicht beschreibbar ist:
+
+```sh
+chown -R 99:100 /mnt/user/appdata/vinyl-verwaltung
+```
+
+### Andere Docker-Hosts
+
+```sh
+cp .env.example .env         # ausfüllen
+mkdir -p data && sudo chown 99:100 data
+docker compose up -d
+```
+
+## 4. Reverse Proxy
+
+Der Proxy beendet TLS und leitet an Port 8080 des Containers weiter. Wichtig:
+
+- `Host` muss die öffentliche Adresse bleiben.
+- Uploads bis 11 MB erlauben. Bei nginx ist die Vorgabe 1 MB, damit scheitern Fotos.
+- Antworten dürfen bis zu 120 Sekunden dauern. Die Erkennung eines Fotos braucht je nach Modell Zeit.
+- Keinen zusätzlichen Zugriffsschutz (Basic Auth, Authelia) davorschalten, ohne `/auth/callback` und die PWA zu testen.
+- Den Port 8080 nicht direkt ins Internet öffnen.
+
+nginx, SWAG oder Nginx Proxy Manager (dort unter «Advanced»):
+
+```nginx
+location / {
+    proxy_pass http://192.168.1.10:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    client_max_body_size 11m;
+    proxy_read_timeout 130s;
+}
+```
+
+Caddy:
+
+```caddy
+vinyl.example.com {
+    reverse_proxy 192.168.1.10:8080
+}
+```
+
+## 5. Prüfen
+
+```sh
+docker exec vinyl-verwaltung vinyl-verwaltung check-sources
+```
+
+Der Befehl fragt jeden Dienst einmal mit den eingetragenen Zugangsdaten ab, inklusive eines bezahlten Aufrufs des KI-Modells (Bruchteile eines Rappens bis wenige Rappen). Er verändert keine Daten. Danach die App im Browser öffnen und anmelden. Erst dabei zeigt sich, ob der Clientschlüssel von Entra stimmt.
+
+Auf dem Telefon lässt sich die App installieren: iPhone in Safari über «Teilen» → «Zum Home-Bildschirm», Android in Chrome über das Menü → «App installieren».
+
+## Konfiguration
+
+| Variable | Pflicht | Bedeutung |
+| --- | --- | --- |
+| `APP_URL` | ja | Öffentliche Adresse mit `https://`, ohne Pfad |
+| `ENTRA_TENANT_ID` | ja | Verzeichnis-ID |
+| `ENTRA_CLIENT_ID` | ja | Anwendungs-ID |
+| `ENTRA_CLIENT_SECRET` | ja | Wert des Clientschlüssels |
+| `ALLOWED_USERS` | ja | Objekt-IDs oder E-Mail-Adressen, mit Komma getrennt |
+| `SESSION_SECRET` | ja | Mindestens 32 Zeichen. Eine Änderung meldet alle ab |
+| `OPENROUTER_API_KEY` | ja | |
+| `OPENROUTER_MODEL` | ja | `anbieter/modell` |
+| `DISCOGS_TOKEN` | ja | |
+| `LASTFM_API_KEY` | nein | Zusätzliche Quelle für Beschreibungen |
+| `API_CONTACT` | nein | E-Mail-Adresse oder Website, unter der MusicBrainz, Wikipedia und Discogs dich erreichen. MusicBrainz und Wikimedia bitten darum. Die Angabe geht mit jeder Anfrage an diese Dienste |
+| `AI_DAILY_LIMIT` | nein | KI-Aufrufe pro Benutzer und Tag, Vorgabe 50. Mit 0 ist die KI aus |
+| `TZ` | nein | Zeitzone für Tageslimit und Backup, Vorgabe `Europe/Zurich` |
+| `DATA_DIR` | nein | Vorgabe `/data`, im Container nicht ändern |
+| `RUST_LOG` | nein | Umfang der Logs, Vorgabe `info` |
+
+Die KI kommt an zwei Stellen zum Einsatz: beim Erkennen eines Fotos und für eine Beschreibung, wenn weder Wikipedia noch Last.fm eine hat. Beides zählt zum Tageslimit. Titellisten, Genres und Pressungsdaten stammen nie von der KI.
+
+## Backup und Restore
+
+Die App sichert die Datenbank einmal pro Tag nach `/data/backups/vinyl-JJJJ-MM-TT.db`, prüft die Kopie und behält die letzten 14. Verpasste Backups holt sie nach dem Start nach.
+
+Zwei Dinge deckt das nicht ab:
+
+- **Cover** liegen als Dateien in `/data/covers` und sind nicht in der Datenbank.
+- Die Backups liegen auf demselben Datenträger wie die Datenbank.
+
+Sichere deshalb den ganzen Ordner `appdata/vinyl-verwaltung` zusätzlich an einen anderen Ort, zum Beispiel mit dem Plugin «Appdata Backup».
+
+### Restore
+
+Beispiel für das Backup vom 24. Dezember 2026, im Terminal von Unraid:
+
+```sh
+cd /mnt/user/appdata/vinyl-verwaltung
+docker stop vinyl-verwaltung
+
+# Den jetzigen Stand aufheben. Alle drei Dateien gehören zusammen.
+mkdir -p vorher
+mv vinyl.db vorher/
+mv vinyl.db-wal vinyl.db-shm vorher/ 2>/dev/null || true
+
+cp backups/vinyl-2026-12-24.db vinyl.db
+chown 99:100 vinyl.db
+docker start vinyl-verwaltung
+```
+
+Wichtig ist, dass keine alte `vinyl.db-wal` neben der neuen `vinyl.db` liegt. Sonst kann SQLite beide vermischen. Wenn alles stimmt, den Ordner `vorher` löschen.
+
+Eine neuere Version der App kann ein älteres Backup lesen und passt es beim Start an. Umgekehrt geht es nicht.
+
+## Fehlersuche
+
+Die Logs sind JSON-Zeilen auf stdout: `docker logs vinyl-verwaltung`.
+
+| Problem | Ursache |
+| --- | --- |
+| Container startet nicht | `docker logs` nennt die Variablen, die fehlen oder ungültig sind |
+| `AADSTS50011` bei der Anmeldung | Die Umleitungs-URI in Entra entspricht nicht `APP_URL` plus `/auth/callback` |
+| Anmeldung endet mit einem Fehler, Log nennt `code exchange failed` | Clientschlüssel falsch oder abgelaufen, oder die ID statt des Werts eingetragen |
+| «Dieses Konto hat keinen Zugriff» nach der Anmeldung | Das Konto fehlt in `ALLOWED_USERS`. Das Log nennt die Objekt-ID |
+| Anmeldung beginnt immer wieder von vorne | Aufruf ohne HTTPS oder unter einer anderen Adresse als `APP_URL` |
+| Kamera bleibt schwarz oder fehlt | Kein HTTPS, oder die Berechtigung im Browser ist abgelehnt |
+| Fotos scheitern sofort | Upload-Limit des Reverse Proxy, siehe [oben](#4-reverse-proxy) |
+| Foto-Erkennung meldet, dass die KI nicht verfügbar ist | Modell prüfen mit `check-sources` |
+
+Das Image enthält keine Shell. «Console» in Unraid funktioniert deshalb nicht, `docker exec` mit `vinyl-verwaltung check-sources` schon.
+
+## Datenquellen und ihre Bedingungen
+
+- **Discogs:** This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC. Die App zeigt diesen Hinweis auf der Kontoseite und verlinkt bei jeder Platte die Quelle. Die Anforderungen verlangen einen Cache von 30 Tagen und lokale Cover. Die [Nutzungsbedingungen](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) verlangen für einen Teil der Daten kürzere Fristen und schränken die Nutzung von Bildern ein. Lies sie, bevor du die App über den privaten Rahmen hinaus betreibst. Die Fristen stehen in `backend/src/sources/upstream.rs`.
+- **MusicBrainz:** höchstens eine Anfrage pro Sekunde, das hält die App ein. Kontaktangabe über `API_CONTACT`.
+- **Wikipedia und Last.fm:** Texte unter CC BY-SA. Die App nennt Quelle und Lizenz.
+- **OpenRouter:** erhält das verkleinerte Foto ohne Metadaten sowie Interpret, Titel und Eckdaten für Beschreibungen. Keine Angaben zu Benutzern.
 
 ## Entwicklung
 
-Voraussetzungen: Rust (stable), Node.js 22.22.2 oder neuer.
+Rust 1.94 oder neuer, Node.js 22.22.2 oder neuer, dazu einmalig:
 
 ```sh
-cd frontend && npm ci && npm run build && cd ..
-scripts/check.sh            # alle Prüfungen: ESLint, TypeScript, Vitest, rustfmt, Clippy, cargo test
-docker build -t vinyl-verwaltung .
+cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features sqlite
+(cd frontend && npm ci)
 ```
+
+| Befehl | Zweck |
+| --- | --- |
+| `scripts/check.sh` | Alle Prüfungen: rustfmt, Clippy, SQL-Abfragen, Rust-Tests, ESLint, Vitest, TypeScript und Build. Mit `backend` oder `frontend` nur ein Teil |
+| `scripts/sqlx.sh prepare` | Aktualisiert `.sqlx`, nötig nach jeder Änderung an SQL oder Migrationen |
+| `cargo test` | Schreibt auch die TypeScript-Typen der API nach `frontend/src/api/generated` |
+| `docker build -t vinyl-verwaltung .` | Baut das Image |
+
+**Ausprobieren ohne Zugangsdaten:** Dieser Befehl startet die App auf <http://localhost:8080> mit erfundenen Platten und Attrappen für alle Dienste, auch für die Anmeldung:
+
+```sh
+(cd frontend && npm run build) && cargo test --test api demo -- --ignored
+```
+
+Aufbau: `backend/` enthält den Server (Axum, SQLx), `frontend/` die Oberfläche (React, Vite). Der Build bettet die Oberfläche in das Programm ein. Woher die Testdaten stammen, steht in [backend/tests/fixtures/README.md](backend/tests/fixtures/README.md).
+
+## Abweichungen von den Anforderungen
+
+- `LASTFM_API_KEY` ist freiwillig, weil Wikipedia ohne Schlüssel auskommt.
+- `API_CONTACT` ist neu, weil MusicBrainz und Wikimedia eine Kontaktangabe erwarten.
+- Beschreibungen kommen zuerst von der deutschen Wikipedia, dann von Last.fm, dann von der englischen Wikipedia, zuletzt von der KI. Die KI schreibt nur, wenn keine der Quellen vorübergehend ausgefallen ist.
+- «Nach Titel suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
+- Cover liegen in zwei Grössen vor, damit Listen auf dem Telefon schneller laden.

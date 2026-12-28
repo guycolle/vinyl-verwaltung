@@ -183,6 +183,11 @@ impl OidcClient {
         })
     }
 
+    /// Whether the tenant exists and Microsoft can be reached.
+    pub async fn check(&self) -> anyhow::Result<()> {
+        self.discover().await.map(drop)
+    }
+
     /// Loads the signing keys every time. Logins are rare, and Microsoft rotates its keys.
     async fn discover(&self) -> anyhow::Result<EntraClient> {
         let metadata = CoreProviderMetadata::discover_async(self.issuer.clone(), &self.http)

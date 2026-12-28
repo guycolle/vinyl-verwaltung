@@ -2,8 +2,10 @@
 
 pub mod ai;
 pub mod auth;
+pub mod backup;
 pub mod barcode;
 pub mod catalog;
+pub mod check;
 pub mod collection;
 pub mod config;
 pub mod covers;
@@ -13,6 +15,7 @@ pub mod error;
 pub mod healthcheck;
 pub mod http;
 pub mod images;
+pub mod maintenance;
 pub mod releases;
 pub mod sources;
 pub mod state;

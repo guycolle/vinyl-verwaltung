@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>vinyl-verwaltung</Name>
+  <Repository>ghcr.io/guycolle/vinyl-verwaltung:latest</Repository>
+  <Registry>https://ghcr.io</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Project>https://github.com/guycolle/vinyl-verwaltung</Project>
+  <Overview>Verwaltet eine Plattensammlung: Barcode scannen oder Cover fotografieren, Pressung wählen, aufnehmen. Anmeldung mit Microsoft Entra ID. Braucht einen Reverse Proxy mit HTTPS.</Overview>
+  <Category>MediaServer:Music</Category>
+  <WebUI>https://vinyl.example.com/</WebUI>
+  <Icon>https://vinyl.example.com/icon-192.png</Icon>
+  <ExtraParams>--read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true --stop-timeout 30</ExtraParams>
+  <Config Name="Port" Target="8080" Default="8080" Mode="tcp" Description="Port für den Reverse Proxy." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/vinyl-verwaltung" Mode="rw" Description="Datenbank, Cover und Backups. Muss auf einem lokalen Pool liegen, siehe README." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/vinyl-verwaltung</Config>
+  <Config Name="Adresse der App" Target="APP_URL" Default="" Mode="" Description="Öffentliche Adresse mit https://, ohne Pfad am Ende." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Entra Tenant ID" Target="ENTRA_TENANT_ID" Default="" Mode="" Description="Verzeichnis-ID (Mandant) aus der Übersicht der App-Registrierung." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Entra Client ID" Target="ENTRA_CLIENT_ID" Default="" Mode="" Description="Anwendungs-ID (Client) aus der Übersicht der App-Registrierung." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Entra Client Secret" Target="ENTRA_CLIENT_SECRET" Default="" Mode="" Description="Wert des geheimen Clientschlüssels, nicht seine ID." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Erlaubte Benutzer" Target="ALLOWED_USERS" Default="" Mode="" Description="Objekt-IDs oder E-Mail-Adressen, mit Komma getrennt. Objekt-IDs sind sicherer, weil sie sich nie ändern." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Session Secret" Target="SESSION_SECRET" Default="" Mode="" Description="Mindestens 32 zufällige Zeichen. Erzeugen mit: openssl rand -base64 48" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="OpenRouter API Key" Target="OPENROUTER_API_KEY" Default="" Mode="" Description="Für die Erkennung von Fotos. https://openrouter.ai/settings/keys" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="OpenRouter Modell" Target="OPENROUTER_MODEL" Default="" Mode="" Description="Modell mit Bildeingabe und «structured outputs», zum Beispiel anbieter/modell." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Discogs Token" Target="DISCOGS_TOKEN" Default="" Mode="" Description="Persönliches Token. https://www.discogs.com/settings/developers" Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Last.fm API Key" Target="LASTFM_API_KEY" Default="" Mode="" Description="Freiwillig, für Beschreibungen. https://www.last.fm/api/account/create" Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="KI-Aufrufe pro Tag" Target="AI_DAILY_LIMIT" Default="50" Mode="" Description="Obergrenze pro Benutzer und Tag. 0 schaltet die KI aus." Type="Variable" Display="always" Required="false" Mask="false">50</Config>
+  <Config Name="Kontakt für Datenbanken" Target="API_CONTACT" Default="" Mode="" Description="Freiwillig. E-Mail-Adresse oder Website, unter der MusicBrainz, Wikipedia und Discogs dich erreichen. Wird mit jeder Anfrage an sie gesendet." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Zeitzone" Target="TZ" Default="Europe/Zurich" Mode="" Description="Bestimmt den Tageswechsel für Limit und Backup." Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Zurich</Config>
+</Container>

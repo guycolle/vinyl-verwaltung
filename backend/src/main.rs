@@ -3,9 +3,11 @@ use std::{net::Ipv4Addr, process::ExitCode};
 use anyhow::Context;
 use tokio::net::TcpListener;
 use vinyl_verwaltung::{
+    check,
     config::Config,
     healthcheck,
     http::{self, PORT},
+    maintenance,
     state::App,
     telemetry,
 };
@@ -21,8 +23,18 @@ async fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+        Some("check-sources") => match check_sources().await {
+            Ok(true) => ExitCode::SUCCESS,
+            Ok(false) => ExitCode::FAILURE,
+            Err(error) => {
+                eprintln!("{error:#}");
+                ExitCode::FAILURE
+            }
+        },
         Some(command) => {
-            eprintln!("unknown command '{command}'. Usage: vinyl-verwaltung [healthcheck]");
+            eprintln!(
+                "unknown command '{command}'. Usage: vinyl-verwaltung [healthcheck | check-sources]"
+            );
             ExitCode::FAILURE
         }
     }
@@ -48,6 +60,11 @@ async fn serve_or_report() -> ExitCode {
     }
 }
 
+async fn check_sources() -> anyhow::Result<bool> {
+    let config = Config::from_env()?;
+    check::run(&config).await
+}
+
 async fn serve(config: Config) -> anyhow::Result<()> {
     let app = App::start(config).await?;
     let router = http::router(app.clone()).await?;
@@ -60,7 +77,9 @@ async fn serve(config: Config) -> anyhow::Result<()> {
         app_url = %app.config.app_url,
         "started"
     );
+    let maintenance = tokio::spawn(maintenance::run_forever(app.clone()));
     http::serve(listener, router).await?;
+    maintenance.abort();
 
     // Writes the WAL back into the main database file.
     app.db.close().await;
