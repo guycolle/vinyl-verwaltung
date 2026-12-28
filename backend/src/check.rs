@@ -110,7 +110,7 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
         Err(error) => {
             if matches!(error, SourceError::Rejected { .. }) {
                 println!(
-                    "-- Das Modell muss Bilder und «structured outputs» beherrschen. Anbieter, die Anfragen speichern, sind ausgeschlossen."
+                    "-- Das Modell muss Bilder und «structured outputs» beherrschen. Anbieter, die Anfragen dauerhaft speichern, sind ausgeschlossen."
                 );
             }
             report.source(&name, Err(error));

@@ -1,19 +1,43 @@
 /** German names for values that come from Discogs and MusicBrainz in English. */
 
+/** All genres of Discogs. The German names have no comma, because it separates the genres of a record. */
 const genres: Record<string, string> = {
+  Blues: "Blues",
   "Brass & Military": "Blas- und Militärmusik",
   "Children's": "Kinder",
   Classical: "Klassik",
   Electronic: "Elektronisch",
-  "Folk, World, & Country": "Folk, World, Country",
-  "Funk / Soul": "Funk, Soul",
+  "Folk, World, & Country": "Folk / World / Country",
+  "Funk / Soul": "Funk / Soul",
   "Hip Hop": "Hip-Hop",
-  "Non-Music": "Hörspiel, Wort, Geräusch",
+  Jazz: "Jazz",
+  Latin: "Latin",
+  "Non-Music": "Hörspiel und Gesprochenes",
+  Pop: "Pop",
+  Reggae: "Reggae",
+  Rock: "Rock",
   "Stage & Screen": "Bühne und Film",
 };
 
 export function genreName(genre: string): string {
   return genres[genre] ?? genre;
+}
+
+/**
+ * Genres that somebody has typed, with commas in between. Known ones get the name of Discogs, so
+ * «klassik» and «Classical» are the same genre in the library.
+ */
+export function parseGenres(input: string): string[] {
+  const names = input
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name !== "")
+    .map((name) => {
+      const wanted = name.toLowerCase();
+      const known = Object.entries(genres).find((pair) => pair.some((other) => other.toLowerCase() === wanted));
+      return known?.[0] ?? name.charAt(0).toUpperCase() + name.slice(1);
+    });
+  return [...new Set(names)];
 }
 
 const specialCountries: Record<string, string> = {

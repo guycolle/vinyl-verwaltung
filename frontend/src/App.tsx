@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 
 import { errorMessage } from "./api/messages";
 import { useMe } from "./api/session";
@@ -58,6 +58,8 @@ export function App() {
         <Route path="wunschliste" element={<WishlistPage />} />
         <Route path="statistik" element={<StatisticsPage />} />
         <Route path="konto" element={<AccountPage />} />
+        {/* A late error of a login that has worked in the meantime. */}
+        <Route path="anmelden" element={<Navigate to="/" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

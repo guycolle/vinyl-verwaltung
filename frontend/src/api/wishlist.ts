@@ -43,6 +43,10 @@ export function usePurchaseWish(id: number) {
   return useMutation({
     mutationFn: (purchase: PurchaseInput) =>
       request<Created>("POST", `/api/wishlist/${id}/purchase`, { body: purchase }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      // Without waiting: the wish disappears as soon as the new list arrives, and with it the component
+      // that opens the record.
+      void invalidate();
+    },
   });
 }

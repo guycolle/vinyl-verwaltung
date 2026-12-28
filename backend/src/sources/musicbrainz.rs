@@ -30,7 +30,11 @@ pub struct MusicBrainz {
 impl MusicBrainz {
     pub fn new(http: &HttpFactory, config: &Config) -> anyhow::Result<Self> {
         Ok(Self {
-            api: http.service("musicbrainz", &config.endpoints.musicbrainz, LIMIT)?,
+            api: http.with_contact().service(
+                "musicbrainz",
+                &config.endpoints.musicbrainz,
+                LIMIT,
+            )?,
             cover_art: config.endpoints.cover_art.clone(),
         })
     }

@@ -41,7 +41,7 @@ API-Berechtigungen und Einstellungen für implizite Tokens sind nicht nötig.
 
 MusicBrainz, Cover Art Archive und Wikipedia brauchen keinen Schlüssel.
 
-**Modell wählen:** `OPENROUTER_MODEL` ist die Kennung aus der [Modellliste](https://openrouter.ai/models?input_modalities=image&supported_parameters=structured_outputs) in der Form `anbieter/modell`. Das Modell muss Bilder lesen und «structured outputs» beherrschen. Die App schliesst Anbieter aus, die Anfragen speichern. Ein Modell, das nur bei solchen Anbietern läuft, meldet deshalb einen Fehler. `check-sources` zeigt das ([Prüfen](#5-prüfen)).
+**Modell wählen:** `OPENROUTER_MODEL` ist die Kennung aus der [Modellliste](https://openrouter.ai/models?input_modalities=image&supported_parameters=structured_outputs) in der Form `anbieter/modell`. Das Modell muss Bilder lesen und «structured outputs» beherrschen. Die App schliesst Anbieter aus, die Anfragen dauerhaft speichern oder damit trainieren (`data_collection: deny`). Ein Modell, das nur bei solchen Anbietern läuft, meldet deshalb einen Fehler. Wer auch eine kurze Speicherung ausschliessen will, aktiviert in den Einstellungen von OpenRouter «Zero Data Retention». `check-sources` zeigt das ([Prüfen](#5-prüfen)).
 
 ## 3. Installation auf Unraid
 
@@ -87,6 +87,7 @@ docker compose up -d
 Der Proxy beendet TLS und leitet an Port 8080 des Containers weiter. Wichtig:
 
 - `Host` muss die öffentliche Adresse bleiben.
+- `X-Forwarded-For` muss die Adresse des Besuchers enthalten. Caddy, SWAG und Nginx Proxy Manager setzen sie von sich aus. Die App begrenzt damit die Anmeldeversuche pro Adresse. Fehlt die Angabe, teilen sich alle ein Limit, und eine fremde Person kann die Anmeldung für alle blockieren.
 - Uploads bis 11 MB erlauben. Bei nginx ist die Vorgabe 1 MB, damit scheitern Fotos.
 - Antworten dürfen bis zu 120 Sekunden dauern. Die Erkennung eines Fotos braucht je nach Modell Zeit.
 - Keinen zusätzlichen Zugriffsschutz (Basic Auth, Authelia) davorschalten, ohne `/auth/callback` und die PWA zu testen.
@@ -98,6 +99,7 @@ nginx, SWAG oder Nginx Proxy Manager (dort unter «Advanced»):
 location / {
     proxy_pass http://192.168.1.10:8080;
     proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto https;
     client_max_body_size 11m;
     proxy_read_timeout 130s;
@@ -114,11 +116,13 @@ vinyl.example.com {
 
 ## 5. Prüfen
 
+Diesen Schritt nicht auslassen. Bei der Entwicklung waren die Dienste nicht erreichbar, ein Teil der Testdaten ist deshalb nach der Dokumentation geschrieben und nicht aufgezeichnet ([Details](backend/tests/fixtures/README.md)). Erst dieser Befehl zeigt, ob die App die echten Antworten versteht:
+
 ```sh
 docker exec vinyl-verwaltung vinyl-verwaltung check-sources
 ```
 
-Der Befehl fragt jeden Dienst einmal mit den eingetragenen Zugangsdaten ab, inklusive eines bezahlten Aufrufs des KI-Modells (Bruchteile eines Rappens bis wenige Rappen). Er verändert keine Daten. Danach die App im Browser öffnen und anmelden. Erst dabei zeigt sich, ob der Clientschlüssel von Entra stimmt.
+Er fragt jeden Dienst mit den eingetragenen Zugangsdaten nach einem bekannten Album, inklusive eines bezahlten Aufrufs des KI-Modells (Bruchteile eines Rappens bis wenige Rappen), und verändert keine Daten. Meldet er «ohne Treffer für ein bekanntes Album», passt die App nicht zum Format des Diensts. Danach die App im Browser öffnen und anmelden. Erst dabei zeigt sich, ob der Clientschlüssel von Entra stimmt.
 
 Auf dem Telefon lässt sich die App installieren: iPhone in Safari über «Teilen» → «Zum Home-Bildschirm», Android in Chrome über das Menü → «App installieren».
 
@@ -136,7 +140,7 @@ Auf dem Telefon lässt sich die App installieren: iPhone in Safari über «Teile
 | `OPENROUTER_MODEL` | ja | `anbieter/modell` |
 | `DISCOGS_TOKEN` | ja | |
 | `LASTFM_API_KEY` | nein | Zusätzliche Quelle für Beschreibungen |
-| `API_CONTACT` | nein | E-Mail-Adresse oder Website, unter der MusicBrainz, Wikipedia und Discogs dich erreichen. MusicBrainz und Wikimedia bitten darum. Die Angabe geht mit jeder Anfrage an diese Dienste |
+| `API_CONTACT` | nein | E-Mail-Adresse oder Website, unter der MusicBrainz, Wikipedia und Discogs dich erreichen. MusicBrainz und Wikimedia bitten darum. Die Angabe geht mit jeder Anfrage an diese drei Dienste, an keine anderen |
 | `AI_DAILY_LIMIT` | nein | KI-Aufrufe pro Benutzer und Tag, Vorgabe 50. Mit 0 ist die KI aus |
 | `TZ` | nein | Zeitzone für Tageslimit und Backup, Vorgabe `Europe/Zurich` |
 | `DATA_DIR` | nein | Vorgabe `/data`, im Container nicht ändern |
@@ -150,7 +154,7 @@ Die App sichert die Datenbank einmal pro Tag nach `/data/backups/vinyl-JJJJ-MM-T
 
 Zwei Dinge deckt das nicht ab:
 
-- **Cover** liegen als Dateien in `/data/covers` und sind nicht in der Datenbank.
+- **Cover** liegen als Dateien in `/data/covers` und sind nicht in der Datenbank. Die App löscht ein Cover erst, wenn es 30 Tage alt ist und weder die Datenbank noch eines der 14 Backups es kennt. Ein Restore findet die Bilder deshalb wieder.
 - Die Backups liegen auf demselben Datenträger wie die Datenbank.
 
 Sichere deshalb den ganzen Ordner `appdata/vinyl-verwaltung` zusätzlich an einen anderen Ort, zum Beispiel mit dem Plugin «Appdata Backup».
@@ -161,19 +165,18 @@ Beispiel für das Backup vom 24. Dezember 2026, im Terminal von Unraid:
 
 ```sh
 cd /mnt/user/appdata/vinyl-verwaltung
-docker stop vinyl-verwaltung
+ls backups                                      # welche Backups gibt es?
+BACKUP=backups/vinyl-2026-12-24.db
 
-# Den jetzigen Stand aufheben. Alle drei Dateien gehören zusammen.
-mkdir -p vorher
-mv vinyl.db vorher/
-mv vinyl.db-wal vinyl.db-shm vorher/ 2>/dev/null || true
-
-cp backups/vinyl-2026-12-24.db vinyl.db
-chown 99:100 vinyl.db
-docker start vinyl-verwaltung
+test -f "$BACKUP" && mkdir vorher && docker stop vinyl-verwaltung &&
+  mv vinyl.db* vorher/ &&                       # den jetzigen Stand aufheben
+  cp "$BACKUP" vinyl.db && chown 99:100 vinyl.db &&
+  docker start vinyl-verwaltung
 ```
 
-Wichtig ist, dass keine alte `vinyl.db-wal` neben der neuen `vinyl.db` liegt. Sonst kann SQLite beide vermischen. Wenn alles stimmt, den Ordner `vorher` löschen.
+Die Befehle hängen mit `&&` zusammen: Schlägt einer fehl, laufen die folgenden nicht. Gibt es den Ordner `vorher` schon, zuerst umbenennen.
+
+`vinyl.db*` umfasst auch `vinyl.db-wal` und `vinyl.db-shm`. Wichtig ist, dass keine alte `vinyl.db-wal` neben der neuen `vinyl.db` liegt. Sonst kann SQLite beide vermischen. Wenn alles stimmt, den Ordner `vorher` löschen.
 
 Eine neuere Version der App kann ein älteres Backup lesen und passt es beim Start an. Umgekehrt geht es nicht.
 
@@ -196,10 +199,10 @@ Das Image enthält keine Shell. «Console» in Unraid funktioniert deshalb nicht
 
 ## Datenquellen und ihre Bedingungen
 
-- **Discogs:** This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC. Die App zeigt diesen Hinweis auf der Kontoseite und verlinkt bei jeder Platte die Quelle. Die Anforderungen verlangen einen Cache von 30 Tagen und lokale Cover. Die [Nutzungsbedingungen](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) verlangen für einen Teil der Daten kürzere Fristen und schränken die Nutzung von Bildern ein. Lies sie, bevor du die App über den privaten Rahmen hinaus betreibst. Die Fristen stehen in `backend/src/sources/upstream.rs`.
+- **Discogs:** This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC. Die App zeigt diesen Hinweis auf der Kontoseite und verlinkt bei jeder Platte die Quelle. Die Anforderungen verlangen einen Cache von 30 Tagen und lokale Cover. Die [Nutzungsbedingungen](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) verlangen für einen Teil der Daten kürzere Fristen und schränken die Nutzung von Bildern ein. Lies sie, bevor du die App über den privaten Rahmen hinaus betreibst. Die Fristen stehen im Modul `lifetime` in `backend/src/sources/upstream.rs`. Platten in einer Sammlung bleiben unabhängig davon gespeichert.
 - **MusicBrainz:** höchstens eine Anfrage pro Sekunde, das hält die App ein. Kontaktangabe über `API_CONTACT`.
 - **Wikipedia und Last.fm:** Texte unter CC BY-SA. Die App nennt Quelle und Lizenz.
-- **OpenRouter:** erhält das verkleinerte Foto ohne Metadaten sowie Interpret, Titel und Eckdaten für Beschreibungen. Keine Angaben zu Benutzern.
+- **OpenRouter:** erhält das verkleinerte Foto ohne Metadaten sowie Interpret, Titel und Eckdaten für Beschreibungen. Keine Angaben zu Benutzern, auch nicht `API_CONTACT`.
 
 ## Entwicklung
 
@@ -231,4 +234,5 @@ Aufbau: `backend/` enthält den Server (Axum, SQLx), `frontend/` die Oberfläche
 - `API_CONTACT` ist neu, weil MusicBrainz und Wikimedia eine Kontaktangabe erwarten.
 - Beschreibungen kommen zuerst von der deutschen Wikipedia, dann von Last.fm, dann von der englischen Wikipedia, zuletzt von der KI. Die KI schreibt nur, wenn keine der Quellen vorübergehend ausgefallen ist.
 - «Nach Titel suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
+- Die Testdaten («Fixtures») sind nur zum Teil aufgezeichnete Antworten, weil die Dienste bei der Entwicklung nicht erreichbar waren. MusicBrainz, Wikipedia, OpenRouter und zwei Dateien von Discogs sind von Hand geschrieben, Last.fm ist aus XML umgewandelt. `check-sources` prüft die echten Dienste.
 - Cover liegen in zwei Grössen vor, damit Listen auf dem Telefon schneller laden.

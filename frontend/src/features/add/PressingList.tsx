@@ -1,6 +1,5 @@
 import { Check } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 
 import type { Pressing } from "../../api/generated/Pressing";
 import { count } from "../../lib/format";
@@ -18,9 +17,24 @@ type Props = {
 /** With fewer pressings, scrolling is quicker than filtering. */
 const filterFrom = 6;
 
+/** The filter is part of the address, so it is still there after a look at a pressing. */
+function useFilter() {
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation() as { state: unknown };
+  const set = (name: "filter" | "land", value: string) => {
+    const next = new URLSearchParams(params);
+    if (value === "") {
+      next.delete(name);
+    } else {
+      next.set(name, value);
+    }
+    setParams(next, { replace: true, state });
+  };
+  return { text: params.get("filter") ?? "", country: params.get("land") ?? "", set };
+}
+
 export function PressingList({ pressings, hideTitle = false }: Props) {
-  const [text, setText] = useState("");
-  const [country, setCountry] = useState("");
+  const { text, country, set } = useFilter();
   const countries = [...new Set(pressings.map((p) => (p.country ? countryName(p.country) : "")))]
     .filter((name) => name !== "")
     .sort((a, b) => a.localeCompare(b, "de"));
@@ -44,7 +58,7 @@ export function PressingList({ pressings, hideTitle = false }: Props) {
                 placeholder="Jahr, Label, Katalognummer"
                 value={text}
                 onChange={(event) => {
-                  setText(event.target.value);
+                  set("filter", event.target.value);
                 }}
               />
             )}
@@ -55,7 +69,7 @@ export function PressingList({ pressings, hideTitle = false }: Props) {
                 {...control}
                 value={country}
                 onChange={(event) => {
-                  setCountry(event.target.value);
+                  set("land", event.target.value);
                 }}
               >
                 <option value="">Alle Länder</option>

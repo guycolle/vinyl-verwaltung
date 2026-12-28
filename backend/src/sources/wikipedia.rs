@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use serde::Deserialize;
 
 use super::{
-    Description, DescriptionSource, Result,
+    Description, DescriptionSource, Result, SourceError,
     upstream::{HttpFactory, Limit, Upstream, lifetime},
 };
 use crate::{config::Config, text};
@@ -38,7 +38,7 @@ impl Wikipedia {
             _ => "wikipedia-en",
         };
         Ok(Self {
-            api: http.service(name, &url, LIMIT)?,
+            api: http.with_contact().service(name, &url, LIMIT)?,
             language,
         })
     }
@@ -48,6 +48,15 @@ impl Wikipedia {
 struct Answer {
     /// Missing without any result.
     query: Option<QueryResult>,
+    /// MediaWiki reports most problems with the status 200.
+    error: Option<Problem>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Problem {
+    code: String,
+    #[serde(default)]
+    info: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -80,9 +89,9 @@ impl DescriptionSource for Wikipedia {
     async fn describe(&self, artist: &str, title: &str) -> Result<Option<Description>> {
         let title = text::without_suffix(title);
         let search = format!("{title} {artist} Album");
-        let answer: Answer = self
+        let answer: Result<Answer> = self
             .api
-            .get_json(
+            .get_json_if(
                 "",
                 &[
                     ("action", "query"),
@@ -99,8 +108,23 @@ impl DescriptionSource for Wikipedia {
                     ("redirects", "1"),
                 ],
                 lifetime::SEARCH,
+                |answer: &Answer| answer.error.is_none(),
             )
-            .await?;
+            .await;
+        let answer = match answer {
+            Ok(Answer {
+                error: Some(problem),
+                ..
+            }) => {
+                let reason = format!("{}: {}", problem.code, problem.info);
+                return Err(self.api.unavailable(reason));
+            }
+            // There are no credentials that could be wrong, so this is a block for some time.
+            Err(SourceError::Unauthorized { .. }) => {
+                return Err(self.api.unavailable("access denied"));
+            }
+            other => other?,
+        };
         let mut pages = answer.query.map_or_else(Vec::new, |query| query.pages);
         pages.sort_by_key(|page| page.index);
         let page = pages
@@ -162,7 +186,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::sources::testing::MockService;
+    use crate::sources::testing::{MockService, Reply};
 
     async fn describe(answer: &str, artist: &str, title: &str) -> Option<Description> {
         let mock = MockService::start().await;
@@ -195,6 +219,38 @@ mod tests {
         assert_eq!(
             description.url.as_deref(),
             Some("https://de.wikipedia.org/wiki/Nevermind")
+        );
+    }
+
+    #[tokio::test]
+    async fn an_error_is_not_the_same_as_no_article() {
+        let mock = MockService::start().await;
+        let (http, config) = mock.setup().await;
+        let wikipedia = Wikipedia::new(&http, &config, "de").unwrap();
+        mock.reply_in_turn(
+            "/de",
+            vec![
+                Reply::ok(r#"{"error":{"code":"cirrussearch-too-busy-error","info":"Too busy"}}"#),
+                Reply::status(403, "blocked"),
+                Reply::ok(include_str!(
+                    "../../tests/fixtures/wikipedia/nevermind.json"
+                )),
+            ],
+        );
+        for _ in 0..2 {
+            let error = wikipedia
+                .describe("Nirvana", "Nevermind")
+                .await
+                .unwrap_err();
+            assert!(matches!(error, SourceError::Unavailable { .. }), "{error}");
+        }
+        // The errors are not in the cache.
+        assert!(
+            wikipedia
+                .describe("Nirvana", "Nevermind")
+                .await
+                .unwrap()
+                .is_some()
         );
     }
 

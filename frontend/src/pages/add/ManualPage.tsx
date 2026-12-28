@@ -9,8 +9,10 @@ import type { ManualInput } from "../../api/generated/ManualInput";
 import { errorMessage } from "../../api/messages";
 import { parseTracks } from "../../features/add/parseTracks";
 import { searchFrom } from "../../features/add/textSearch";
+import { parseGenres } from "../../lib/labels";
 import { imageTypes, shrinkImage } from "../../lib/image";
 import { Field } from "../../ui/Field";
+import { showErrors } from "../../ui/focusInvalid";
 import { Notice } from "../../ui/Notice";
 import { PageHeader } from "../../ui/PageHeader";
 
@@ -101,15 +103,17 @@ export function ManualPage() {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          setWasSubmitted(true);
           if (Object.keys(problems).length > 0) {
+            showErrors(event.currentTarget, () => {
+              setWasSubmitted(true);
+            });
             return;
           }
           const { genres, tracks, ...rest } = values;
           const release: ManualInput = {
             ...rest,
             year: year === "" ? null : Number(year),
-            genres: genres.split(",").map((genre) => genre.trim()),
+            genres: parseGenres(genres),
             tracks: parseTracks(tracks),
           };
           create.mutate(

@@ -14,7 +14,11 @@ export function createQueryClient(): QueryClient {
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
+      // The default waits silently for a connection. An error message is more helpful, and a record
+      // must not be saved later without anybody noticing.
+      mutations: { networkMode: "always" },
       queries: {
+        networkMode: "always",
         staleTime: 30_000,
         // Only connection problems are worth another try. The backend retries upstream errors.
         retry: (count, error) => count < 2 && error instanceof ApiError && error.status === 0,

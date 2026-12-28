@@ -49,6 +49,7 @@ const item: CollectionItem = {
     copies: 1,
     other_pressings: 0,
     wishlist_item_id: null,
+    wishlist_notes: null,
   },
   purchase: {
     purchase_date: "2026-01-02",
@@ -106,6 +107,16 @@ test("searches, filters and remembers it after a visit to a record", async () =>
   expect(screen.getByLabelText("Genre")).toHaveValue("Jazz");
 });
 
+test("keeps the cursor in the middle of the search text", async () => {
+  mockBackend(base);
+  const user = userEvent.setup();
+  renderApp("/?suche=Unter+dm");
+  const search = await screen.findByLabelText<HTMLInputElement>("Suche");
+  await user.type(search, "e", { initialSelectionStart: 7, initialSelectionEnd: 7 });
+  expect(search).toHaveValue("Unter dem");
+  expect(search.selectionStart).toBe(8);
+});
+
 test("invites to add the first record", async () => {
   mockBackend({ ...base, "GET /api/collection": { json: [] } });
   renderApp("/");
@@ -147,16 +158,26 @@ test("deletes only after a confirmation", async () => {
 });
 
 test("moves a wish into the collection", async () => {
+  let entries = [wish];
   const backend = mockBackend({
     ...base,
-    "GET /api/wishlist": { json: [wish] },
-    "POST /api/wishlist/4/purchase": { json: { id: 1 } },
+    "GET /api/wishlist": () => ({ json: entries }),
+    // Slower than the wishlist, so the wish disappears first.
+    "GET /api/collection/shops": async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return { json: [] };
+    },
+    "POST /api/wishlist/4/purchase": () => {
+      entries = [];
+      return { json: { id: 1 } };
+    },
   });
   const user = userEvent.setup();
   renderApp("/wunschliste");
   expect(await screen.findByText("Max. 40 Franken")).toBeVisible();
   await user.click(screen.getByRole("button", { name: /Gekauft/ }));
   const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByLabelText("Notiz")).toHaveValue("Max. 40 Franken");
   await user.type(dialog.getByLabelText("Preis"), "40");
   await user.click(dialog.getByRole("button", { name: "In die Sammlung" }));
   expect(await screen.findByRole("heading", { name: "Dein Exemplar" })).toBeVisible();

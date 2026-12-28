@@ -9,7 +9,7 @@ import { App } from "../App";
 export function renderApp(path: string) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[path]} useTransitions={false}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

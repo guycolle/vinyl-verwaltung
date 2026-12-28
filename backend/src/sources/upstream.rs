@@ -35,19 +35,31 @@ const MAX_JSON_BYTES: usize = 10 * 1024 * 1024;
 pub struct HttpFactory {
     db: SqlitePool,
     user_agent: String,
+    contact: Option<String>,
     backoff: Duration,
+}
+
+fn user_agent(comment: &str) -> String {
+    format!("VinylVerwaltung/{} ({comment})", env!("CARGO_PKG_VERSION"))
 }
 
 impl HttpFactory {
     pub fn new(config: &Config, db: SqlitePool) -> anyhow::Result<Self> {
-        // Discogs, MusicBrainz and Wikipedia require a name and version. The latter two also ask
-        // for a contact.
-        let contact = config.api_contact.as_deref().unwrap_or("self-hosted");
         Ok(Self {
             db,
-            user_agent: format!("VinylVerwaltung/{} ({contact})", env!("CARGO_PKG_VERSION")),
+            user_agent: user_agent("self-hosted"),
+            contact: config.api_contact.clone(),
             backoff: config.endpoints.backoff,
         })
+    }
+
+    /// For the services that ask for a contact. Nobody else gets to see it.
+    pub fn with_contact(&self) -> Self {
+        let mut factory = self.clone();
+        if let Some(contact) = &self.contact {
+            factory.user_agent = user_agent(contact);
+        }
+        factory
     }
 
     pub fn service(

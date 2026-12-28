@@ -113,6 +113,7 @@ function PurchaseDialog({ entry, onClose }: DialogProps) {
   return (
     <Dialog title={`«${entry.title}» gekauft`} onClose={onClose}>
       <PurchaseForm
+        notes={entry.notes}
         submitLabel="In die Sammlung"
         isPending={purchase.isPending}
         error={purchase.error}

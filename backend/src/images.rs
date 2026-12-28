@@ -79,7 +79,8 @@ fn decode(bytes: &[u8]) -> Result<DynamicImage, ImageError> {
     let unreadable = |_| ImageError::Unreadable;
     let mut decoder = reader.into_decoder().map_err(unreadable)?;
     let (width, height) = decoder.dimensions();
-    if u64::from(width) * u64::from(height) > MAX_PIXELS {
+    // The limits above do not cover the buffer for the result.
+    if u64::from(width) * u64::from(height) > MAX_PIXELS || decoder.total_bytes() > MAX_ALLOCATION {
         return Err(ImageError::Unreadable);
     }
     let orientation = decoder.orientation().map_err(unreadable)?;

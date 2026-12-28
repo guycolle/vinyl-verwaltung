@@ -22,7 +22,7 @@ export function CollectionItemPage() {
     <div className="stack full">
       <PageHeader title={item.data?.release.title ?? "Platte"} parent="/" hideTitle />
       {item.isPending && <Loading label="Platte wird geladen …" />}
-      {item.isError && <Failure error={item.error} />}
+      {item.isError && <Failure error={item.error} onRetry={() => void item.refetch()} />}
       {item.data && (
         <ReleaseDetails release={item.data.release}>
           <Copy item={item.data} />

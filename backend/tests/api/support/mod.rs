@@ -13,7 +13,7 @@ use axum::{
 use entra::{Account, MockEntra};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
-pub use service::{MockService, Reply};
+pub use service::{MockService, Recorded, Reply};
 use tempfile::TempDir;
 use tower::ServiceExt;
 use vinyl_verwaltung::{

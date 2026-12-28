@@ -1,5 +1,9 @@
 import { ChartNoAxesColumn, Disc3, Heart, Plus, UserRound } from "lucide-react";
+import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
+
+import { useReloadAfterUpdate } from "../pwa/updates";
+import { useNewPage } from "./useNewPage";
 
 const sections = [
   { to: "/", label: "Bibliothek", Icon: Disc3 },
@@ -9,9 +13,12 @@ const sections = [
 ];
 
 export function AppShell() {
+  const main = useRef<HTMLElement>(null);
+  useNewPage(main);
+  useReloadAfterUpdate();
   return (
     <div className="shell">
-      <main className="shell-main">
+      <main ref={main} className="shell-main" tabIndex={-1}>
         <Link to="/konto" className="shell-account" aria-label="Konto">
           <UserRound aria-hidden size={20} />
         </Link>

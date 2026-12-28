@@ -15,6 +15,28 @@ test("navigates between the main sections", async () => {
   expect(screen.getByRole("link", { name: "Wunschliste" })).toHaveAttribute("aria-current", "page");
 });
 
+test("starts a new page at the top and returns to the old position", async () => {
+  mockBackend({ "GET /api/me": { json: anna } });
+  const scrollTo = vi.spyOn(window, "scrollTo");
+  renderApp("/hinzufuegen");
+  const link = await screen.findByRole("link", { name: /Nach Titel suchen/ });
+  vi.stubGlobal("scrollY", 300);
+  window.dispatchEvent(new Event("scroll"));
+  await userEvent.click(link);
+  expect(screen.getByRole("main")).toHaveFocus();
+  expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+
+  await userEvent.click(screen.getByRole("button", { name: "Zurück" }));
+  expect(await screen.findByRole("heading", { name: "Platte hinzufügen" })).toBeVisible();
+  expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
+});
+
+test("leaves the login address when somebody is signed in", async () => {
+  mockBackend({ "GET /api/me": { json: anna }, "GET /api/collection": { json: [] } });
+  renderApp("/anmelden?fehler=expired");
+  expect(await screen.findByRole("heading", { name: "Bibliothek" })).toBeVisible();
+});
+
 test("explains unknown addresses", async () => {
   mockBackend({ "GET /api/me": { json: anna } });
   renderApp("/gibt-es-nicht");

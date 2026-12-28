@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "\n        SELECT id, cover_path IS NOT NULL AS \"has_cover!: bool\", fetched_at\n        FROM releases\n        WHERE discogs_release_id = ? OR musicbrainz_release_id = ?\n        ",
+  "query": "\n        SELECT id, cover_path AS cover, fetched_at\n        FROM releases\n        WHERE discogs_release_id = ? OR musicbrainz_release_id = ?\n        ",
   "describe": {
     "columns": [
       {
@@ -15,10 +15,15 @@
         }
       },
       {
-        "name": "has_cover!: bool",
+        "name": "cover",
         "ordinal": 1,
-        "type_info": "Integer",
-        "origin": "Expression"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "cover_path"
+          }
+        }
       },
       {
         "name": "fetched_at",
@@ -37,9 +42,9 @@
     },
     "nullable": [
       false,
-      false,
+      true,
       true
     ]
   },
-  "hash": "853b21894fb32143f6071751edc8b086d2717283e8ccdc20c5c1f38587d33eb1"
+  "hash": "fdf6830d7ad47aed84fbfdc47778271f51f40cb5e61c0f076e84bd6968d8a072"
 }

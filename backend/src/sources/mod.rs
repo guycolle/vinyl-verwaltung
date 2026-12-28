@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
 
 pub use cache::delete_expired as delete_expired_cache;
+pub use upstream::lifetime;
 
 use crate::{barcode::Barcode, config::Config};
 

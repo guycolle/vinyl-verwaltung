@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use chrono::Utc;
+use chrono::{TimeDelta, Utc};
 use serde::Serialize;
 
 use crate::{
@@ -13,14 +13,14 @@ use crate::{
     releases,
     sources::{
         Description, Facts, Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Source,
-        SourceError,
+        SourceError, lifetime,
     },
     state::App,
     text::{fold, fold_catalog_number},
 };
 
 /// How long the details of a release stay valid.
-const RELEASE_LIFETIME_SECONDS: i64 = 30 * 24 * 3600;
+const RELEASE_LIFETIME: TimeDelta = TimeDelta::seconds(lifetime::RELEASE.as_secs().cast_signed());
 
 /// An album with the pressings found by a search.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -210,9 +210,14 @@ async fn mark_owned(
 /// Takes a release with tracks and cover over into the catalog. Returns its ID there.
 pub async fn import(app: &App, source: Source, source_id: &str) -> Result<i64, ApiError> {
     let known = releases::find_by_source(&app.db, source, source_id).await?;
-    let oldest = Utc::now().timestamp() - RELEASE_LIFETIME_SECONDS;
+    let oldest = (Utc::now() - RELEASE_LIFETIME).timestamp();
+    // The file can be missing after a restore.
+    let has_cover = match known.as_ref().and_then(|known| known.cover.as_deref()) {
+        Some(cover) => covers::exists(&app.data_dir, cover).await,
+        None => false,
+    };
     if let Some(known) = &known
-        && known.has_cover
+        && has_cover
         && known.fetched_at.is_some_and(|at| at > oldest)
     {
         return Ok(known.id);
@@ -231,9 +236,7 @@ pub async fn import(app: &App, source: Source, source_id: &str) -> Result<i64, A
         (Err(error), None) => return Err(error.into()),
     };
     let id = releases::save(&app.db, &details).await?;
-    if !known.is_some_and(|known| known.has_cover)
-        && let Err(error) = load_cover(app, id, &details).await
-    {
+    if !has_cover && let Err(error) = load_cover(app, id, &details).await {
         // The record can be added without a cover. The next import tries again.
         tracing::warn!(release_id = id, error = format!("{error:#}"), "no cover");
     }
@@ -251,11 +254,12 @@ async fn load_cover(app: &App, id: i64, details: &ReleaseDetails) -> anyhow::Res
 }
 
 /// Looks for a text about the album. Does nothing if there already is one.
-pub async fn describe(
-    app: &App,
-    user_id: i64,
-    release: &releases::Release,
-) -> Result<(), ApiError> {
+pub async fn describe(app: &App, user_id: i64, release_id: i64) -> Result<(), ApiError> {
+    // Somebody else waits here for the first one, and then finds the text below.
+    let _guard = app.describing.lock(release_id).await;
+    let release = releases::find(&app.db, release_id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
     if release.description.is_some() || release.is_manual() {
         return Ok(());
     }

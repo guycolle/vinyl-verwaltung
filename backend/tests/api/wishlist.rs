@@ -28,9 +28,10 @@ async fn adds_an_entry_once_and_changes_the_note() {
         (&list[0]["title"], &list[0]["notes"]),
         (&json!("Nirvana"), &json!("Geburtstag"))
     );
+    let seen = anna.get(&format!("/api/releases/{release}")).await.ok();
     assert_eq!(
-        anna.get(&format!("/api/releases/{release}")).await.ok()["wishlist_item_id"],
-        first["id"]
+        (&seen["wishlist_item_id"], &seen["wishlist_notes"]),
+        (&first["id"], &json!("Geburtstag"))
     );
 
     let path = format!("/api/wishlist/{}", first["id"]);

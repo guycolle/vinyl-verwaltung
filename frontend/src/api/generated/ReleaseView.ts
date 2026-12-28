@@ -18,4 +18,4 @@ copies: number,
 /**
  * Copies of other pressings of the same album.
  */
-other_pressings: number, wishlist_item_id: number | null, };
+other_pressings: number, wishlist_item_id: number | null, wishlist_notes: string | null, };

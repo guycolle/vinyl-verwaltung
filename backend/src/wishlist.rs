@@ -40,14 +40,21 @@ pub async fn list(db: &SqlitePool, user_id: i64) -> Result<Vec<Entry>, sqlx::Err
     .await
 }
 
-/// ID of the entry for a release.
+/// Entry for a release.
+#[derive(Debug)]
+pub struct Wish {
+    pub id: i64,
+    pub notes: Option<String>,
+}
+
 pub async fn find_by_release(
     db: &SqlitePool,
     user_id: i64,
     release_id: i64,
-) -> Result<Option<i64>, sqlx::Error> {
-    sqlx::query_scalar!(
-        "SELECT id FROM wishlist_items WHERE user_id = ? AND release_id = ?",
+) -> Result<Option<Wish>, sqlx::Error> {
+    sqlx::query_as!(
+        Wish,
+        "SELECT id, notes FROM wishlist_items WHERE user_id = ? AND release_id = ?",
         user_id,
         release_id
     )

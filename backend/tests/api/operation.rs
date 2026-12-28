@@ -3,7 +3,7 @@
 use serde_json::json;
 use vinyl_verwaltung::{check, maintenance};
 
-use crate::support::{COVER_PATH, Reply, TestApp, entra::ANNA};
+use crate::support::{COVER_PATH, MockService, Recorded, Reply, TestApp, entra::ANNA};
 
 #[tokio::test]
 async fn maintenance_creates_a_backup_and_removes_what_nobody_needs() {
@@ -28,7 +28,7 @@ async fn maintenance_creates_a_backup_and_removes_what_nobody_needs() {
 
     // Both were loaded more than a month ago, but only one is in a collection.
     sqlx::raw_sql(
-        "UPDATE releases SET fetched_at = fetched_at - 31 * 86400 WHERE discogs_release_id IS NOT NULL;
+        "UPDATE releases SET fetched_at = fetched_at - 41 * 86400 WHERE discogs_release_id IS NOT NULL;
          UPDATE api_cache SET expires_at = 1;",
     )
     .execute(&app.state.db)
@@ -66,7 +66,7 @@ async fn maintenance_creates_a_backup_and_removes_what_nobody_needs() {
 
 #[tokio::test]
 async fn check_tries_all_services_and_notices_empty_answers() {
-    let app = TestApp::start().await;
+    let app = TestApp::start_with(&[("API_CONTACT", "vinyl@example.org")]).await;
     let services = &app.services;
     let release = include_str!("../fixtures/discogs/release_7445961.json")
         .replace("https://img.discogs.com", &services.images.url);
@@ -103,6 +103,28 @@ async fn check_tries_all_services_and_notices_empty_answers() {
     assert_eq!(services.openrouter.requests().len(), 1);
     assert_eq!(services.images.requests_for(COVER_PATH).len(), 1);
 
+    // Only the services that ask for a contact get it.
+    let contact_is_known = |service: &MockService| {
+        let is_known = |request: &Recorded| {
+            let agent = request.headers["user-agent"].to_str().unwrap();
+            assert!(agent.starts_with("VinylVerwaltung/"), "{agent}");
+            agent.contains("vinyl@example.org")
+        };
+        let requests = service.requests();
+        assert!(!requests.is_empty());
+        requests.iter().all(is_known)
+    };
+    for service in [
+        &services.discogs,
+        &services.musicbrainz,
+        &services.wikipedia,
+    ] {
+        assert!(contact_is_known(service));
+    }
+    for service in [&services.lastfm, &services.images, &services.openrouter] {
+        assert!(!contact_is_known(service));
+    }
+
     services.wikipedia.reply("/de", r#"{"batchcomplete":true}"#);
     assert!(!check::run(config).await.unwrap());
     services.wikipedia.reply("/de", article.as_str());
@@ -123,4 +145,20 @@ async fn check_tries_all_services_and_notices_empty_answers() {
         )],
     );
     assert!(!check::run(config).await.unwrap());
+}
+
+#[tokio::test]
+async fn loads_a_cover_again_if_the_file_is_missing() {
+    let app = TestApp::start().await;
+    let mut anna = app.login(ANNA).await;
+    let id = anna.import_nirvana().await;
+    let covers = app.state.data_dir.covers();
+    for file in std::fs::read_dir(covers).unwrap() {
+        std::fs::remove_file(file.unwrap().path()).unwrap();
+    }
+    let release = anna.get(&format!("/api/releases/{id}")).await.ok();
+    let cover = release["cover_url"].as_str().unwrap();
+    anna.get(cover).await.assert_error(404, "not_found");
+    assert_eq!(anna.import_nirvana().await, id);
+    assert_eq!(anna.get(cover).await.status, 200);
 }

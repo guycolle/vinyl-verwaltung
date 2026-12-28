@@ -6,10 +6,11 @@ use chrono::Utc;
 use serde_json::{Value, json};
 use sqlx::{Sqlite, SqliteConnection, SqlitePool, Transaction, types::Json};
 
-use crate::sources::{Description, ReleaseDetails, Source, Track};
+use crate::sources::{Description, ReleaseDetails, Source, Track, lifetime};
 
-/// Releases that nobody keeps are deleted after this time.
-const UNUSED_LIFETIME_SECONDS: i64 = 30 * 24 * 3600;
+/// Releases that nobody keeps are deleted after this time. Longer than their details stay valid, so
+/// none disappears while somebody looks at it.
+const UNUSED_LIFETIME_SECONDS: i64 = lifetime::RELEASE.as_secs().cast_signed() + 10 * 24 * 3600;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Release {
@@ -74,7 +75,7 @@ pub async fn tracks(db: &SqlitePool, release_id: i64) -> Result<Vec<Track>, sqlx
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Known {
     pub id: i64,
-    pub has_cover: bool,
+    pub cover: Option<String>,
     pub fetched_at: Option<i64>,
 }
 
@@ -90,7 +91,7 @@ pub async fn find_by_source(
     sqlx::query_as!(
         Known,
         r#"
-        SELECT id, cover_path IS NOT NULL AS "has_cover!: bool", fetched_at
+        SELECT id, cover_path AS cover, fetched_at
         FROM releases
         WHERE discogs_release_id = ? OR musicbrainz_release_id = ?
         "#,

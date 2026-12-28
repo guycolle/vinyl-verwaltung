@@ -177,3 +177,13 @@ async fn suggests_only_the_shops_of_the_user() {
         json!(["Rockers", "16 Tons"])
     );
 }
+
+#[tokio::test]
+async fn never_gives_the_id_of_a_deleted_record_to_another_one() {
+    let app = TestApp::start().await;
+    let mut anna = app.login(ANNA).await;
+    let release = anna.import_nirvana().await;
+    let first = anna.add(release, json!({})).await;
+    anna.delete(&format!("/api/collection/{first}")).await;
+    assert_ne!(anna.add(release, json!({})).await, first);
+}

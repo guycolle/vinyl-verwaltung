@@ -39,10 +39,13 @@ pub async fn run(app: &App) {
         releases::delete_unused(&app.db).await.map_err(Into::into),
     );
     report("covers", delete_unused_covers(app).await);
+    app.limits.forget_idle_clients();
 }
 
 async fn delete_unused_covers(app: &App) -> anyhow::Result<u64> {
-    let used = releases::cover_names(&app.db).await?;
+    let mut used = releases::cover_names(&app.db).await?;
+    // Otherwise a restored backup would have records without covers, and own photos would be lost.
+    used.extend(backup::cover_names(&app.data_dir).await?);
     covers::delete_unused(&app.data_dir, &used).await
 }
 

@@ -2,7 +2,11 @@
 //!
 //! It wraps the whole `/api` router, so a new route cannot be left unprotected by accident.
 
-use std::{num::NonZeroU32, sync::Arc};
+use std::{
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    num::NonZeroU32,
+    sync::Arc,
+};
 
 use axum::{
     extract::{FromRequestParts, Request, State},
@@ -11,7 +15,7 @@ use axum::{
     response::Response,
 };
 use governor::{
-    DefaultDirectRateLimiter, DefaultKeyedRateLimiter, Quota, RateLimiter,
+    DefaultKeyedRateLimiter, Quota, RateLimiter,
     clock::{Clock, DefaultClock},
 };
 use subtle::ConstantTimeEq;
@@ -105,16 +109,44 @@ fn is_write(method: &Method) -> bool {
 #[derive(Debug)]
 pub struct RequestLimits {
     writes: DefaultKeyedRateLimiter<i64>,
-    logins: DefaultDirectRateLimiter,
+    logins: DefaultKeyedRateLimiter<IpAddr>,
 }
 
 impl Default for RequestLimits {
     fn default() -> Self {
         Self {
             writes: RateLimiter::keyed(quota(60, 30)),
-            // Shared by everybody. The client address is not reliable behind a reverse proxy.
-            logins: RateLimiter::direct(quota(60, 20)),
+            logins: RateLimiter::keyed(quota(60, 20)),
         }
+    }
+}
+
+impl RequestLimits {
+    /// Frees the memory of clients that have not sent anything for a while.
+    pub fn forget_idle_clients(&self) {
+        self.writes.retain_recent();
+        self.logins.retain_recent();
+    }
+}
+
+/// The address that the reverse proxy has seen.
+///
+/// Proxies append to the header, so only the last entry is reliable. Without the header all clients
+/// count as one.
+fn client_address(headers: &HeaderMap) -> IpAddr {
+    let address = headers
+        .get_all("x-forwarded-for")
+        .iter()
+        .next_back()
+        .and_then(|value| value.to_str().ok()?.rsplit(',').next()?.trim().parse().ok());
+    match address {
+        // Everybody has a whole /64 network for themselves.
+        Some(IpAddr::V6(ip)) => {
+            let [a, b, c, d, ..] = ip.segments();
+            IpAddr::V6(Ipv6Addr::new(a, b, c, d, 0, 0, 0, 0))
+        }
+        Some(ip) => ip,
+        None => IpAddr::V4(Ipv4Addr::UNSPECIFIED),
     }
 }
 
@@ -146,7 +178,8 @@ pub async fn limit_writes(
     Ok(next.run(request).await)
 }
 
-/// Every login attempt creates a session in the database, so it is limited as well.
+/// Every login attempt creates a session in the database, so it is limited as well. The limit is per
+/// client, otherwise a stranger could keep everybody from signing in.
 pub async fn limit_logins(
     State(app): State<AppState>,
     request: Request,
@@ -154,7 +187,7 @@ pub async fn limit_logins(
 ) -> Result<Response, ApiError> {
     app.limits
         .logins
-        .check()
+        .check_key(&client_address(request.headers()))
         .map_err(|not_until| too_many(&not_until))?;
     Ok(next.run(request).await)
 }
@@ -163,5 +196,27 @@ fn too_many(not_until: &governor::NotUntil<<DefaultClock as Clock>::Instant>) ->
     let wait = not_until.wait_time_from(DefaultClock::default().now());
     ApiError::TooManyRequests {
         retry_after_seconds: wait.as_secs() + 1,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn trusts_only_the_address_added_by_the_proxy() {
+        let address = |values: &[&str]| {
+            let mut headers = HeaderMap::new();
+            for value in values {
+                headers.append("x-forwarded-for", value.parse().unwrap());
+            }
+            client_address(&headers).to_string()
+        };
+        assert_eq!(address(&["203.0.113.7"]), "203.0.113.7");
+        assert_eq!(address(&["10.0.0.1, 203.0.113.7"]), "203.0.113.7");
+        assert_eq!(address(&["10.0.0.1", "203.0.113.7"]), "203.0.113.7");
+        assert_eq!(address(&["2001:db8:1:2:3:4:5:6"]), "2001:db8:1:2::");
+        assert_eq!(address(&["unknown"]), "0.0.0.0");
+        assert_eq!(address(&[]), "0.0.0.0");
     }
 }

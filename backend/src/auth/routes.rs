@@ -62,7 +62,10 @@ pub async fn login(
     match app.oidc.start(return_to).await {
         Ok((url, pending)) => {
             session.insert(LOGIN_KEY, pending).await?;
-            session.set_expiry(Some(Expiry::OnInactivity(LOGIN_LIMIT)));
+            // Somebody who is still signed in keeps the session if they give up.
+            if session.get::<SessionUser>(USER_KEY).await?.is_none() {
+                session.set_expiry(Some(Expiry::OnInactivity(LOGIN_LIMIT)));
+            }
             Ok(Redirect::to(url.as_str()).into_response())
         }
         Err(error) => {

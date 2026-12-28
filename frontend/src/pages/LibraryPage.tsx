@@ -1,10 +1,11 @@
 import { Plus } from "lucide-react";
+import { memo, useDeferredValue, useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useCollection } from "../api/collection";
 import type { CollectionEntry } from "../api/generated/CollectionEntry";
 import { arrange, noGenre, orders, type View } from "../features/library/arrange";
-import { count } from "../lib/format";
+import { count, formatNumber } from "../lib/format";
 import { genreName } from "../lib/labels";
 import { joinParts } from "../lib/text";
 import { Cover } from "../ui/Cover";
@@ -50,7 +51,6 @@ function useView(): [View, (change: Partial<View>) => void] {
     const next = { suche: search, genre, sortierung: order === "interpret" ? "" : order };
     setParams(new URLSearchParams(Object.entries(next).filter(([, value]) => value !== "")), {
       replace: true,
-      preventScrollReset: true,
     });
   };
   return [view, change];
@@ -58,7 +58,13 @@ function useView(): [View, (change: Partial<View>) => void] {
 
 function Library({ entries }: { entries: CollectionEntry[] }) {
   const [view, change] = useView();
-  const visible = arrange(entries, view);
+  // The text field reacts at once, the list of a large collection follows a moment later.
+  const { search, genre, order } = view;
+  const deferredSearch = useDeferredValue(search);
+  const visible = useMemo(
+    () => arrange(entries, { search: deferredSearch, genre, order }),
+    [entries, deferredSearch, genre, order],
+  );
   const genres = [...new Set(entries.flatMap((entry) => entry.genres))].sort((a, b) =>
     genreName(a).localeCompare(genreName(b), "de"),
   );
@@ -121,7 +127,7 @@ function Library({ entries }: { entries: CollectionEntry[] }) {
         </Field>
         <p className="soft" role="status">
           {isFiltered
-            ? `${visible.length} von ${count(entries.length, "Platte", "Platten")}`
+            ? `${formatNumber(visible.length)} von ${count(entries.length, "Platte", "Platten")}`
             : count(entries.length, "Platte", "Platten")}
         </p>
       </div>
@@ -139,17 +145,23 @@ function Library({ entries }: { entries: CollectionEntry[] }) {
           </button>
         </div>
       ) : (
-        <ul className="crate">
-          {visible.map((entry) => (
-            <li key={entry.id}>
-              <Record entry={entry} />
-            </li>
-          ))}
-        </ul>
+        <Crate entries={visible} />
       )}
     </>
   );
 }
+
+const Crate = memo(function Crate({ entries }: { entries: CollectionEntry[] }) {
+  return (
+    <ul className="crate">
+      {entries.map((entry) => (
+        <li key={entry.id}>
+          <Record entry={entry} />
+        </li>
+      ))}
+    </ul>
+  );
+});
 
 function Record({ entry }: { entry: CollectionEntry }) {
   return (

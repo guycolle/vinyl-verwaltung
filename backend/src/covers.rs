@@ -72,10 +72,17 @@ pub async fn load(data_dir: &DataDir, name: &str, size: Size) -> anyhow::Result<
     }
 }
 
-/// Deletes files that no release uses. Covers of the last day stay, because the release of a new
-/// cover may not be saved yet.
+pub async fn exists(data_dir: &DataDir, name: &str) -> bool {
+    let path = data_dir.covers().join(name);
+    tokio::fs::try_exists(path).await.unwrap_or_default()
+}
+
+const DAY: Duration = Duration::from_secs(24 * 3600);
+/// The release of a new cover may not be saved yet, or somebody tries out an old backup.
+const MIN_AGE: Duration = Duration::from_secs(30 * 24 * 3600);
+
+/// Deletes old files that are not in `used`.
 pub async fn delete_unused(data_dir: &DataDir, used: &HashSet<String>) -> anyhow::Result<u64> {
-    let min_age = Duration::from_secs(24 * 3600);
     let mut deleted = 0;
     let mut files = tokio::fs::read_dir(data_dir.covers()).await?;
     while let Some(file) = files.next_entry().await? {
@@ -83,11 +90,16 @@ pub async fn delete_unused(data_dir: &DataDir, used: &HashSet<String>) -> anyhow
         // `abc.jpg`, `abc.small.jpg` and `abc.<uuid>.tmp` belong together.
         let stem = name.split('.').next().unwrap_or_default();
         let metadata = file.metadata().await?;
-        let is_old = metadata.modified()?.elapsed().unwrap_or_default() > min_age;
+        let age = metadata.modified()?.elapsed().unwrap_or_default();
         let is_tmp = Path::new(&name)
             .extension()
             .is_some_and(|extension| extension == "tmp");
-        if metadata.is_file() && is_old && (is_tmp || !used.contains(&format!("{stem}.jpg"))) {
+        let is_unused = if is_tmp {
+            age > DAY
+        } else {
+            age > MIN_AGE && !used.contains(&format!("{stem}.jpg"))
+        };
+        if metadata.is_file() && is_unused {
             tokio::fs::remove_file(file.path()).await?;
             deleted += 1;
         }
@@ -137,15 +149,18 @@ mod tests {
         let keep = HashSet::from([used.clone()]);
         assert_eq!(delete_unused(&data_dir, &keep).await.unwrap(), 0);
 
-        let yesterday = std::time::SystemTime::now() - Duration::from_secs(25 * 3600);
-        for file in std::fs::read_dir(data_dir.covers()).unwrap() {
-            let file = std::fs::File::options()
-                .write(true)
-                .open(file.unwrap().path())
-                .unwrap();
-            file.set_modified(yesterday).unwrap();
-        }
-        assert_eq!(delete_unused(&data_dir, &keep).await.unwrap(), 3);
+        let make_older = |days| {
+            let time = std::time::SystemTime::now() - DAY * days;
+            for file in std::fs::read_dir(data_dir.covers()).unwrap() {
+                let path = file.unwrap().path();
+                let file = std::fs::File::options().write(true).open(path).unwrap();
+                file.set_modified(time).unwrap();
+            }
+        };
+        make_older(2);
+        assert_eq!(delete_unused(&data_dir, &keep).await.unwrap(), 1);
+        make_older(31);
+        assert_eq!(delete_unused(&data_dir, &keep).await.unwrap(), 2);
         assert_eq!(files(&data_dir), 2);
         assert!(load(&data_dir, &used, Size::Small).await.unwrap().is_some());
     }

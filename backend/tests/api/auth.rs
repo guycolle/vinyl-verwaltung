@@ -362,3 +362,41 @@ async fn does_not_cache_personal_data() {
     let answer = app.login(ANNA).await.get("/api/me").await;
     assert_eq!(answer.headers[header::CACHE_CONTROL], "no-store");
 }
+
+#[tokio::test]
+async fn limits_logins_per_client() {
+    let app = TestApp::start().await;
+    let mut stranger = app.browser();
+    let login = |address: &str| {
+        Request::builder()
+            .uri("/auth/login")
+            .header("x-forwarded-for", address)
+            .body(Body::empty())
+            .unwrap()
+    };
+    let mut answers = Vec::new();
+    for _ in 0..30 {
+        answers.push(stranger.send(login("203.0.113.7")).await.status.as_u16());
+    }
+    assert_eq!((answers[0], answers[29]), (303, 429));
+    // Nobody else is affected.
+    assert_eq!(app.browser().send(login("203.0.113.8")).await.status, 303);
+}
+
+#[tokio::test]
+async fn an_abandoned_login_does_not_shorten_the_session() {
+    let app = TestApp::start().await;
+    let lifetime = |cookie: &str| -> i64 {
+        let (_, rest) = cookie.split_once("Max-Age=").unwrap();
+        rest.split(';').next().unwrap().parse().unwrap()
+    };
+    let new = app.browser().get("/auth/login").await;
+    let new = lifetime(new.headers[header::SET_COOKIE].to_str().unwrap());
+    assert!(new <= 15 * 60, "{new}");
+
+    let mut anna = app.login(ANNA).await;
+    let known = anna.get("/auth/login").await;
+    let known = lifetime(known.headers[header::SET_COOKIE].to_str().unwrap());
+    assert!(known > 29 * 86400, "{known}");
+    anna.get("/api/me").await.ok();
+}

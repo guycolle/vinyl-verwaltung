@@ -30,6 +30,7 @@ pub struct Discogs {
 impl Discogs {
     pub fn new(http: &HttpFactory, config: &Config) -> anyhow::Result<Self> {
         let api = http
+            .with_contact()
             .service("discogs", &config.endpoints.discogs, LIMIT)?
             .with_authorization("Discogs token=", &config.discogs_token)?;
         Ok(Self { api })

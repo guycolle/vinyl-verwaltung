@@ -1,5 +1,5 @@
 import { count, formatDate, formatNumber, formatPrice, parsePrice, priceToInput, today } from "./format";
-import { countryName, genreName } from "./labels";
+import { countryName, genreName, parseGenres } from "./labels";
 import { joinParts, matches } from "./text";
 
 test("formats numbers, prices and dates the Swiss way", () => {
@@ -30,11 +30,18 @@ test.each([
   ["1.234", undefined],
   ["12.345", undefined],
 ])("reads the price «%s»", (input, cents) => {
-  expect(parsePrice(input)).toBe(cents);
+  expect(parsePrice(input, "CHF")).toBe(cents);
+});
+
+test("does not turn one currency into another", () => {
+  expect(parsePrice("EUR 25", "CHF")).toBeUndefined();
+  expect(parsePrice("eur 25", "EUR")).toBe(2500);
+  expect(parsePrice("Fr. 25", "EUR")).toBeUndefined();
+  expect(parsePrice("CD 25", "CHF")).toBeUndefined();
 });
 
 test("puts a stored price back into the input", () => {
-  expect(parsePrice(priceToInput(1999))).toBe(1999);
+  expect(parsePrice(priceToInput(1999), "CHF")).toBe(1999);
   expect(priceToInput(null)).toBe("");
 });
 
@@ -53,6 +60,16 @@ test.each([
 test("translates genres", () => {
   expect(genreName("Classical")).toBe("Klassik");
   expect(genreName("Rock")).toBe("Rock");
+});
+
+test("recognises typed genres", () => {
+  expect(parseGenres("klassik, rock ,, Rock, Folk / World / Country")).toEqual([
+    "Classical",
+    "Rock",
+    "Folk, World, & Country",
+  ]);
+  expect(parseGenres("krautrock")).toEqual(["Krautrock"]);
+  expect(parseGenres(" ")).toEqual([]);
 });
 
 test("searches without accents and in any order", () => {

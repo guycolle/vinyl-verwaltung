@@ -23,7 +23,7 @@ export function SearchPage() {
       {state?.recognition && <RecognitionNotice recognition={state.recognition} />}
       <SearchForm
         // Fills in the fields again after «back».
-        key={params.toString()}
+        key={searchParams(search).toString()}
         initial={search}
         onSubmit={(values) => {
           setParams(searchParams(values));
@@ -43,7 +43,9 @@ function RecognitionNotice({ recognition: { confidence, remaining } }: { recogni
       {confidence < lowConfidence
         ? "Das Foto war schwer zu lesen. Prüfe Interpret und Titel."
         : "Vom Foto gelesen. Stimmt etwas nicht, korrigiere die Felder und suche noch einmal."}
-      {remaining <= fewCalls && ` Heute sind noch ${remaining} KI-Aufrufe möglich.`}
+      {remaining <= fewCalls && (remaining === 1
+          ? " Heute ist noch 1 KI-Aufruf möglich."
+          : ` Heute sind noch ${remaining} KI-Aufrufe möglich.`)}
     </Notice>
   );
 }

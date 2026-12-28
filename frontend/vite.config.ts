@@ -35,6 +35,10 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/healthz$/],
         cleanupOutdatedCaches: true,
+        // The plugin sets these two only if it registers the service worker itself. Without them, a
+        // new version would wait until every tab is closed.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

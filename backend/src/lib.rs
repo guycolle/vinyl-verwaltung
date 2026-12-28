@@ -15,6 +15,7 @@ pub mod error;
 pub mod healthcheck;
 pub mod http;
 pub mod images;
+mod keyed_locks;
 pub mod maintenance;
 pub mod releases;
 pub mod sources;

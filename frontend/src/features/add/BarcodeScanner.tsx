@@ -16,12 +16,29 @@ const pauseBetweenFrames = 100;
 /** Seeing the same number twice rules out most reading errors. */
 const requiredSightings = 2;
 
-export function BarcodeScanner({ onScan }: { onScan: (barcode: string) => void }) {
-  const { videoRef, isReady, problem } = useCamera();
+type Props = { onScan: (barcode: string) => void };
+
+export function BarcodeScanner({ onScan }: Props) {
   const [isBroken, setIsBroken] = useState(false);
-  const report = useRef(onScan);
+  if (isBroken) {
+    // Without the component below, the camera is off.
+    return <Notice tone="info">{problems.detector}</Notice>;
+  }
+  return (
+    <LiveScanner
+      onScan={onScan}
+      onBroken={() => {
+        setIsBroken(true);
+      }}
+    />
+  );
+}
+
+function LiveScanner({ onScan, onBroken }: Props & { onBroken: () => void }) {
+  const { videoRef, isReady, problem } = useCamera();
+  const report = useRef({ onScan, onBroken });
   useEffect(() => {
-    report.current = onScan;
+    report.current = { onScan, onBroken };
   });
 
   useEffect(() => {
@@ -34,8 +51,12 @@ export function BarcodeScanner({ onScan }: { onScan: (barcode: string) => void }
       let candidate = "";
       let sightings = 0;
       const video = videoRef.current;
-      while (!isGone && video) {
+      while (video) {
         const [barcode] = await detector.detect(video).catch(() => []);
+        // The user may have left the page during the detection.
+        if (isGone) {
+          return;
+        }
         if (barcode) {
           sightings = barcode.rawValue === candidate ? sightings + 1 : 1;
           candidate = barcode.rawValue;
@@ -44,7 +65,7 @@ export function BarcodeScanner({ onScan }: { onScan: (barcode: string) => void }
             if ("vibrate" in navigator) {
               navigator.vibrate(60);
             }
-            report.current(candidate);
+            report.current.onScan(candidate);
             return;
           }
         }
@@ -53,7 +74,7 @@ export function BarcodeScanner({ onScan }: { onScan: (barcode: string) => void }
     };
     scan().catch(() => {
       if (!isGone) {
-        setIsBroken(true);
+        report.current.onBroken();
       }
     });
     return () => {
@@ -61,9 +82,8 @@ export function BarcodeScanner({ onScan }: { onScan: (barcode: string) => void }
     };
   }, [isReady, videoRef]);
 
-  const currentProblem = problem ?? (isBroken ? "detector" : null);
-  if (currentProblem) {
-    return <Notice tone="info">{problems[currentProblem]}</Notice>;
+  if (problem) {
+    return <Notice tone="info">{problems[problem]}</Notice>;
   }
   return (
     <div className="scanner">

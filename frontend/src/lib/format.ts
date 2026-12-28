@@ -24,15 +24,21 @@ export function priceToInput(cents: number | null): string {
 
 /**
  * Cents from an amount as people write it: `38.50`, `38,5`, `1'200.-`, `CHF 40`.
- * Empty input gives `null`, everything else `undefined`.
+ * Empty input gives `null`, everything else `undefined`. That includes an amount with a currency
+ * other than the selected one.
  */
-export function parsePrice(input: string): number | null | undefined {
+export function parsePrice(input: string, currency: string): number | null | undefined {
   const text = input.trim();
   if (text === "") {
     return null;
   }
+  const [prefix = ""] = /^\p{L}*\.?/u.exec(text) ?? [];
+  const names = currency === "CHF" ? ["CHF", "FR", "FR.", "SFR", "SFR."] : [currency];
+  if (prefix !== "" && !names.includes(prefix.toUpperCase())) {
+    return undefined;
+  }
   const plain = text
-    .replace(/^[A-Za-z]{2,3}\.?\s*/, "")
+    .slice(prefix.length)
     .replace(/[.,][-–—]+$/, "")
     .replace(/['’\s]/g, "");
   const match = /^(\d{1,6})(?:[.,](\d{1,2}))?$/.exec(plain);

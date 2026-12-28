@@ -9,6 +9,7 @@ use crate::{
     config::Config,
     data_dir::DataDir,
     db,
+    keyed_locks::KeyedLocks,
     sources::Sources,
 };
 
@@ -22,6 +23,8 @@ pub struct App {
     pub oidc: OidcClient,
     pub limits: RequestLimits,
     pub sources: Sources,
+    /// Releases for which a description is being looked for.
+    pub describing: KeyedLocks,
 }
 
 impl App {
@@ -32,6 +35,7 @@ impl App {
         Ok(Arc::new(Self {
             oidc: OidcClient::new(&config)?,
             limits: RequestLimits::default(),
+            describing: KeyedLocks::default(),
             sources: Sources::new(&config, &db)?,
             config,
             data_dir,

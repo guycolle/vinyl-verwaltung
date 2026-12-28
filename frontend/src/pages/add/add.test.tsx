@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -48,6 +49,7 @@ const release: ReleaseView = {
   copies: 0,
   other_pressings: 0,
   wishlist_item_id: null,
+  wishlist_notes: null,
 };
 
 const base = {
@@ -113,7 +115,8 @@ test("adds a record from the typed barcode to the collection", async () => {
   expect(dialog.getByLabelText("Kaufdatum")).toHaveValue(today());
   await user.type(dialog.getByLabelText("Preis"), "viel");
   await user.click(dialog.getByRole("button", { name: "Aufnehmen" }));
-  expect(dialog.getByText("Gib einen Betrag wie 38.50 ein.")).toBeVisible();
+  expect(dialog.getByText(/^Gib einen Betrag wie 38.50 ein/)).toBeVisible();
+  expect(dialog.getByLabelText("Preis")).toHaveFocus();
   expect(bodies(backend, "POST /api/collection")).toHaveLength(0);
 
   await user.clear(dialog.getByLabelText("Preis"));
@@ -156,6 +159,31 @@ test("filters many pressings by country and text", async () => {
   expect(screen.getByText("2 Pressungen")).toBeVisible();
   await user.type(screen.getByLabelText("Filtern"), "geffen");
   expect(screen.getByText("1 Pressung")).toBeVisible();
+
+  await user.click(screen.getByRole("link", { name: /Geffen/ }));
+  await user.click(await screen.findByRole("button", { name: "Zurück" }));
+  expect(await screen.findByLabelText("Filtern")).toHaveValue("geffen");
+  expect(screen.getByLabelText("Land")).toHaveValue("Deutschland");
+});
+
+test("says at once that there is no connection", async () => {
+  mockBackend({
+    ...base,
+    "POST /api/collection": () => {
+      throw new TypeError("Failed to fetch");
+    },
+  });
+  const user = userEvent.setup();
+  renderApp("/pressung/7");
+  await user.click(await screen.findByRole("button", { name: "In die Sammlung" }));
+  onlineManager.setOnline(false);
+  try {
+    await user.click(screen.getByRole("button", { name: "Aufnehmen" }));
+    expect(await screen.findByText(/^Keine Verbindung zum Server/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Aufnehmen" })).toBeEnabled();
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
 
 test("puts a release on the wishlist", async () => {
@@ -177,11 +205,16 @@ test("puts a release on the wishlist", async () => {
 });
 
 test("saves a manual entry", async () => {
-  const backend = mockBackend({ ...base, "POST /api/releases/manual": { json: { id: 7 } } });
+  const backend = mockBackend({
+    ...base,
+    "POST /api/releases/manual": { json: { id: 7 } },
+    "GET /api/releases/7": { json: { ...release, source: null, source_url: null } },
+  });
   const user = userEvent.setup();
   renderApp("/hinzufuegen/manuell?titel=Demo");
   await user.click(await screen.findByRole("button", { name: "Speichern und weiter" }));
   expect(screen.getByText("Gib den Interpreten an.")).toBeVisible();
+  expect(screen.getByLabelText("Interpret")).toHaveFocus();
   await user.type(screen.getByLabelText("Interpret"), "Schülerband");
   await user.type(screen.getByLabelText("Titelliste"), "A1 Intro 1:02{Enter}Zugabe");
   await user.click(screen.getByRole("button", { name: "Speichern und weiter" }));
@@ -195,6 +228,7 @@ test("saves a manual entry", async () => {
     year: null,
     tracks: [{ position: "A1", title: "Intro", duration: "1:02" }, { title: "Zugabe" }],
   });
+  expect(await screen.findByText(/noch in keiner Liste/)).toBeVisible();
 });
 
 test.each([

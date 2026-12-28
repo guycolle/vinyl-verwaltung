@@ -22,7 +22,7 @@ export function ReleasePage() {
     <div className="stack full">
       <PageHeader title={release.data?.title ?? "Pressung"} parent="/hinzufuegen" hideTitle />
       {release.isPending && <Loading label="Pressung wird geladen …" />}
-      {release.isError && <Failure error={release.error} />}
+      {release.isError && <Failure error={release.error} onRetry={() => void release.refetch()} />}
       {release.data && (
         <ReleaseDetails release={release.data}>
           <Actions release={release.data} />
@@ -83,6 +83,7 @@ function Actions({ release }: { release: ReleaseView }) {
           }}
         >
           <PurchaseForm
+            notes={release.wishlist_notes}
             submitLabel="Aufnehmen"
             isPending={save.isPending}
             error={save.error}
@@ -110,6 +111,13 @@ function Owned({ release }: { release: ReleaseView }) {
     return (
       <Notice tone="info">
         Von diesem Album hast du schon {count(release.other_pressings, "andere Pressung", "andere Pressungen")}.
+      </Notice>
+    );
+  }
+  if (release.source === null && release.wishlist_item_id === null) {
+    return (
+      <Notice tone="info">
+        Die Angaben sind gespeichert, aber die Platte ist noch in keiner Liste. Wähle, wohin sie gehört.
       </Notice>
     );
   }

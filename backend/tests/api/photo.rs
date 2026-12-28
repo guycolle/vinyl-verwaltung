@@ -1,5 +1,7 @@
 //! Recognition of photos, generated descriptions and the daily limit for both.
 
+use std::time::Duration;
+
 use serde_json::{Value, json};
 
 use crate::support::{
@@ -257,4 +259,20 @@ async fn a_release_stays_usable_without_ai() {
         .await
         .assert_error(429, "ai_limit_reached");
     assert!(app.services.openrouter.requests().is_empty());
+}
+
+#[tokio::test]
+async fn keeps_a_generated_description_when_the_user_leaves_the_page() {
+    let app = TestApp::start().await;
+    app.services.openrouter.reply(COMPLETIONS, DESCRIPTION);
+    let mut anna = app.login(ANNA).await;
+    let id = anna.import_nirvana().await;
+    let path = format!("/api/releases/{id}/description");
+
+    let first = anna.post(&path, json!({}));
+    let gave_up = tokio::time::timeout(Duration::from_millis(1), first).await;
+    assert!(gave_up.is_err());
+    let release = anna.post(&path, json!({})).await.ok();
+    assert_eq!(release["description"]["source"], "ai");
+    assert_eq!(app.services.openrouter.requests().len(), 1);
 }

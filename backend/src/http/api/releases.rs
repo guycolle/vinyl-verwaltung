@@ -68,6 +68,7 @@ pub struct ReleaseView {
     /// Copies of other pressings of the same album.
     other_pressings: i64,
     wishlist_item_id: Option<i64>,
+    wishlist_notes: Option<String>,
 }
 
 impl ReleaseView {
@@ -77,6 +78,7 @@ impl ReleaseView {
             .ok_or(ApiError::NotFound)?;
         let tracks = releases::tracks(&app.db, id).await?;
         let copies = collection::count_copies(&app.db, user_id, id).await?;
+        let wish = wishlist::find_by_release(&app.db, user_id, id).await?;
         let (source, source_url) = origin(&release).unzip();
         Ok(Self {
             id,
@@ -104,7 +106,8 @@ impl ReleaseView {
                 .collect(),
             copies: copies.same,
             other_pressings: copies.other_pressings,
-            wishlist_item_id: wishlist::find_by_release(&app.db, user_id, id).await?,
+            wishlist_item_id: wish.as_ref().map(|wish| wish.id),
+            wishlist_notes: wish.and_then(|wish| wish.notes),
         })
     }
 }
@@ -164,10 +167,13 @@ pub async fn describe(
     user: CurrentUser,
     Path(id): Path<i64>,
 ) -> Result<Json<ReleaseView>, ApiError> {
-    let release = releases::find(&app.db, id)
-        .await?
-        .ok_or(ApiError::NotFound)?;
-    catalog::describe(&app, user.id, &release).await?;
+    // In a task of its own: if the user leaves the page, the text is still saved. An answer of the AI
+    // has to be paid in any case.
+    let task = tokio::spawn({
+        let app = app.clone();
+        async move { catalog::describe(&app, user.id, id).await }
+    });
+    task.await.map_err(anyhow::Error::from)??;
     ReleaseView::load(&app, user.id, id).await.map(Json)
 }
 
