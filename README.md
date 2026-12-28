@@ -228,6 +228,13 @@ cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features
 
 Aufbau: `backend/` enthält den Server (Axum, SQLx), `frontend/` die Oberfläche (React, Vite). Der Build bettet die Oberfläche in das Programm ein. Woher die Testdaten stammen, steht in [backend/tests/fixtures/README.md](backend/tests/fixtures/README.md).
 
+### Bekannte Meldungen von `cargo audit`
+
+Stand 28.12.2026:
+
+- `rsa` (RUSTSEC-2023-0071): Die Lücke betrifft Berechnungen mit einem privaten Schlüssel. Die App hat keinen, sie prüft nur Signaturen von Microsoft mit dem öffentlichen Schlüssel. Das Paket kommt über `openidconnect`, dessen Version 4.1.0 die korrigierte Fassung noch nicht verwendet.
+- `chrono` und `chrono-tz` werden nicht mehr gepflegt. Eine Lücke ist nicht gemeldet. `openidconnect` und `sqlx` brauchen `chrono` ebenfalls, ein Wechsel ist erst mit ihnen sinnvoll.
+
 ## Abweichungen von den Anforderungen
 
 - `LASTFM_API_KEY` ist freiwillig, weil Wikipedia ohne Schlüssel auskommt.
@@ -235,4 +242,5 @@ Aufbau: `backend/` enthält den Server (Axum, SQLx), `frontend/` die Oberfläche
 - Beschreibungen kommen zuerst von der deutschen Wikipedia, dann von Last.fm, dann von der englischen Wikipedia, zuletzt von der KI. Die KI schreibt nur, wenn keine der Quellen vorübergehend ausgefallen ist.
 - «Nach Titel suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
 - Die Testdaten («Fixtures») sind nur zum Teil aufgezeichnete Antworten, weil die Dienste bei der Entwicklung nicht erreichbar waren. MusicBrainz, Wikipedia, OpenRouter und zwei Dateien von Discogs sind von Hand geschrieben, Last.fm ist aus XML umgewandelt. `check-sources` prüft die echten Dienste.
+- Von Hand erfasste Platten stehen im gemeinsamen Katalog. Wer angemeldet ist und die Nummer kennt, kann Titel, Titelliste und Cover abrufen, aber nicht sehen, wem die Platte gehört. Kaufangaben und Notizen bleiben privat.
 - Cover liegen in zwei Grössen vor, damit Listen auf dem Telefon schneller laden.
