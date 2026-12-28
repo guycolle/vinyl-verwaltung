@@ -1,8 +1,10 @@
+import { PageHeader } from "../ui/PageHeader";
+
 export function PlaceholderPage({ title }: { title: string }) {
   return (
-    <div className="empty">
-      <h1>{title}</h1>
-      <p>Dieser Bereich ist noch nicht gebaut.</p>
+    <div className="stack">
+      <PageHeader title={title} />
+      <p className="soft">Dieser Bereich folgt.</p>
     </div>
   );
 }

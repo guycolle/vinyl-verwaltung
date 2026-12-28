@@ -120,7 +120,7 @@ impl DescriptionSource for LastFm {
         Ok(text.map(|text| Description {
             text,
             language: "en",
-            url: album.url,
+            url: Some(album.url),
         }))
     }
 }
@@ -199,8 +199,8 @@ mod tests {
             description.text
         );
         assert_eq!(
-            description.url,
-            "https://www.last.fm/music/Radiohead/OK+Computer"
+            description.url.as_deref(),
+            Some("https://www.last.fm/music/Radiohead/OK+Computer")
         );
         let query = &mock.requests()[0].query;
         assert_eq!(

@@ -1,8 +1,9 @@
 //! Runs the real application against stand-ins for all external services.
 
 pub mod entra;
+pub mod service;
 
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Duration};
 
 use axum::{
     Router,
@@ -11,20 +12,100 @@ use axum::{
 };
 use entra::{Account, MockEntra};
 use http_body_util::BodyExt;
-use serde_json::Value;
+use serde_json::{Value, json};
+pub use service::{MockService, Reply};
 use tempfile::TempDir;
 use tower::ServiceExt;
 use vinyl_verwaltung::{
     auth::CSRF_HEADER,
-    config::Config,
+    config::{Config, Endpoints},
     http,
     state::{App, AppState},
 };
 
 pub const APP_URL: &str = "https://vinyl.example.com";
 
+/// Stand-ins for all sources.
+pub struct Services {
+    pub discogs: MockService,
+    pub musicbrainz: MockService,
+    /// Discogs images and the Cover Art Archive.
+    pub images: MockService,
+    pub lastfm: MockService,
+    pub wikipedia: MockService,
+    pub openrouter: MockService,
+}
+
+pub const JPEG: &[u8] = include_bytes!("../../fixtures/images/rotated.jpg");
+
+impl Services {
+    async fn start() -> Self {
+        let services = Self {
+            discogs: MockService::start().await,
+            musicbrainz: MockService::start().await,
+            images: MockService::start().await,
+            lastfm: MockService::start().await,
+            wikipedia: MockService::start().await,
+            openrouter: MockService::start().await,
+        };
+        services.know_nirvana();
+        services
+    }
+
+    /// Discogs knows two pressings of one album. The other sources know nothing.
+    fn know_nirvana(&self) {
+        let discogs = |file: &str| file.replace("https://img.discogs.com", &self.images.url);
+        let empty = include_str!("../../fixtures/discogs/search_empty.json");
+        let by_barcode = discogs(include_str!("../../fixtures/discogs/search_barcode.json"));
+        let by_title = discogs(include_str!("../../fixtures/discogs/search_title.json"));
+        self.discogs.on("/database/search", move |request| {
+            let has = |name: &str, value: &str| request.query.get(name).is_some_and(|v| v == value);
+            Reply::ok(if has("barcode", "602547378781") {
+                &by_barcode
+            } else if has("artist", "Nirvana") {
+                &by_title
+            } else {
+                empty
+            })
+        });
+        self.discogs.reply(
+            "/releases/7445961",
+            discogs(include_str!("../../fixtures/discogs/release_7445961.json")),
+        );
+        self.discogs.reply(
+            "/releases/249504",
+            discogs(include_str!("../../fixtures/discogs/release_249504.json")),
+        );
+        self.discogs.reply(
+            "/masters/42476/versions",
+            discogs(include_str!("../../fixtures/discogs/versions_42476.json")),
+        );
+        self.musicbrainz.reply("/release", r#"{"releases":[]}"#);
+        self.images.on(COVER_PATH, |_| Reply::ok(JPEG));
+        self.lastfm
+            .reply("/", r#"{"error":6,"message":"Album not found"}"#);
+        self.wikipedia.reply("/de", r#"{"batchcomplete":true}"#);
+        self.wikipedia.reply("/en", r#"{"batchcomplete":true}"#);
+    }
+
+    fn replace(&self, endpoints: &mut Endpoints) {
+        endpoints.discogs.clone_from(&self.discogs.url);
+        endpoints.musicbrainz.clone_from(&self.musicbrainz.url);
+        endpoints.cover_art.clone_from(&self.images.url);
+        endpoints.lastfm.clone_from(&self.lastfm.url);
+        endpoints.wikipedia = format!("{}/{{lang}}", self.wikipedia.url);
+        endpoints.openrouter.clone_from(&self.openrouter.url);
+        endpoints.image_hosts = vec!["127.0.0.1".to_owned()];
+        endpoints.backoff = Duration::from_millis(5);
+    }
+}
+
+/// Path of the cover in `release_7445961.json`.
+pub const COVER_PATH: &str = "/-uapQ89XnDAx5DYVWer-KlVCnGY=/fit-in/600x595/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg";
+
 pub struct TestApp {
     pub entra: MockEntra,
+    pub services: Services,
     pub state: AppState,
     pub router: Router,
     _temp: TempDir,
@@ -38,14 +119,17 @@ impl TestApp {
     /// Starts with additional or changed environment variables.
     pub async fn start_with(vars: &[(&str, &str)]) -> Self {
         let entra = MockEntra::start().await;
+        let services = Services::start().await;
         let temp = tempfile::tempdir().unwrap();
         let mut config = config(vars);
         config.data_dir = temp.path().to_owned();
         config.endpoints.entra = entra.url.clone();
+        services.replace(&mut config.endpoints);
         let state = App::start(config).await.unwrap();
         let router = http::router(state.clone()).await.unwrap();
         Self {
             entra,
+            services,
             state,
             router,
             _temp: temp,
@@ -107,7 +191,7 @@ pub fn config(vars: &[(&str, &str)]) -> Config {
 /// Keeps cookies and the CSRF token like the frontend does.
 #[derive(Clone)]
 pub struct Browser {
-    router: Router,
+    pub router: Router,
     pub cookies: HashMap<String, String>,
     pub csrf_token: Option<String>,
 }
@@ -207,14 +291,48 @@ impl Browser {
         self.request(Method::POST, path, Some(body)).await
     }
 
-    #[allow(dead_code)]
     pub async fn put(&mut self, path: &str, body: Value) -> Answer {
         self.request(Method::PUT, path, Some(body)).await
     }
 
-    #[allow(dead_code)]
     pub async fn delete(&mut self, path: &str) -> Answer {
         self.request(Method::DELETE, path, None).await
+    }
+
+    /// Sends a form like the one for manual entries.
+    pub async fn post_form(&mut self, path: &str, parts: &[(&str, Option<&str>, &[u8])]) -> Answer {
+        let mut body = Vec::new();
+        for (name, file, content) in parts {
+            let file = file.map_or_else(String::new, |f| format!("; filename=\"{f}\""));
+            let head =
+                format!("--limit\r\ncontent-disposition: form-data; name=\"{name}\"{file}\r\n\r\n");
+            body.extend_from_slice(head.as_bytes());
+            body.extend_from_slice(content);
+            body.extend_from_slice(b"\r\n");
+        }
+        body.extend_from_slice(b"--limit--\r\n");
+        let request = Request::post(path)
+            .header(CSRF_HEADER, self.csrf_token.clone().unwrap_or_default())
+            .header(header::CONTENT_TYPE, "multipart/form-data; boundary=limit")
+            .body(Body::from(body))
+            .unwrap();
+        self.send(request).await
+    }
+
+    /// Imports the release that `Services` knows and returns its ID.
+    pub async fn import_nirvana(&mut self) -> i64 {
+        let input = json!({ "source": "discogs", "id": "7445961" });
+        self.post("/api/releases/import", input).await.ok()["id"]
+            .as_i64()
+            .unwrap()
+    }
+
+    /// Adds a release to the collection and returns the ID of the item.
+    pub async fn add(&mut self, release_id: i64, mut purchase: Value) -> i64 {
+        purchase["release_id"] = json!(release_id);
+        self.post("/api/collection", purchase).await.ok()["id"]
+            .as_i64()
+            .unwrap()
     }
 
     /// Follows the redirects through Entra. Returns the page where the user ends up.
@@ -236,6 +354,7 @@ impl Browser {
             .await
             .unwrap();
         let callback = response.headers()[header::LOCATION].to_str().unwrap();
-        callback.strip_prefix(APP_URL).unwrap().to_owned()
+        let callback = url::Url::parse(callback).unwrap();
+        callback[url::Position::BeforePath..].to_owned()
     }
 }

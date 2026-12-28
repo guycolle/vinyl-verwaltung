@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM wishlist_items WHERE id = ? AND user_id = ? RETURNING release_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "release_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "wishlist_items",
+            "name": "release_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4c22fc404047edc493c4c4b900964f1fb23ea9ac575ef3814ad41c7b122ec744"
+}

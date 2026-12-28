@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO wishlist_items (user_id, release_id, notes)\n        SELECT ?, id, ? FROM releases WHERE id = ?\n        ON CONFLICT (user_id, release_id) DO UPDATE SET notes = coalesce(excluded.notes, notes)\n        RETURNING id AS \"id!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "wishlist_items",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "21a47750f6e26870aca6e0c63d5322d6dab399266cc19d0b91f4470bc83e5c8e"
+}

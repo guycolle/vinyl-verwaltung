@@ -25,4 +25,9 @@ export function mockBackend(handlers: Record<string, Handler>): Call[] {
   return calls;
 }
 
+/** Bodies of the requests for «METHOD /path». */
+export function bodies(calls: Call[], key: string): unknown[] {
+  return calls.filter(({ method, path }) => key === `${method} ${path.split("?")[0] ?? ""}`).map(({ body }) => body);
+}
+
 export const anna = { display_name: "Anna Muster", email: "anna@example.com", csrf_token: "token-a" };

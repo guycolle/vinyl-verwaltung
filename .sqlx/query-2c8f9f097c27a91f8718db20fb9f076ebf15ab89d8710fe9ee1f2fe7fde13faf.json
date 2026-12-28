@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        DELETE FROM releases\n        WHERE coalesce(fetched_at, 0) < ?\n          AND NOT EXISTS (SELECT 1 FROM collection_items WHERE release_id = releases.id)\n          AND NOT EXISTS (SELECT 1 FROM wishlist_items WHERE release_id = releases.id)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "2c8f9f097c27a91f8718db20fb9f076ebf15ab89d8710fe9ee1f2fe7fde13faf"
+}

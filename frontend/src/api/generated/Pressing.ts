@@ -8,4 +8,12 @@ export type Pressing = { source: Source, id: string,
 /**
  * Discogs groups all pressings of an album under a master.
  */
-master_id: number | null, artist: string, title: string, year: number | null, country: string | null, label: string | null, catalog_number: string | null, format: string | null, is_vinyl: boolean, thumbnail_url: string | null, };
+master_id: number | null, artist: string, title: string, year: number | null, country: string | null, label: string | null, catalog_number: string | null, format: string | null, is_vinyl: boolean, thumbnail_url: string | null, 
+/**
+ * Same catalog number as the one that was searched for.
+ */
+matches_catalog_number: boolean, 
+/**
+ * The user already owns this pressing.
+ */
+in_collection: boolean, };

@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT shop AS \"shop!\"\n        FROM collection_items\n        WHERE user_id = ? AND shop IS NOT NULL\n        GROUP BY shop\n        ORDER BY count(*) DESC, max(id) DESC\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "shop!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "collection_items",
+            "name": "shop"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "253a401b4a5db5ed21f52c6cb852fa1f0465ccbcaa6d7e9a9dbdf6854c97019b"
+}

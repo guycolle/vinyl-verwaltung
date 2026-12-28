@@ -77,6 +77,10 @@ impl ReleaseDatabase for Discogs {
             .await
     }
 
+    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>> {
+        self.search(&[("catno", number), ("format", VINYL)]).await
+    }
+
     async fn release(&self, id: &str) -> Result<ReleaseDetails> {
         // The ID comes from the client and ends up in the path.
         let id: u32 = id.parse().map_err(|_| self.api.not_found())?;
@@ -167,6 +171,8 @@ impl From<SearchResult> for Pressing {
             is_vinyl: result.format.iter().any(|format| format == VINYL),
             format: filled(Some(result.format.join(", "))),
             thumbnail_url: filled(result.thumb),
+            matches_catalog_number: false,
+            in_collection: false,
         }
     }
 }
@@ -214,6 +220,8 @@ impl Version {
             is_vinyl: self.major_formats.iter().any(|format| format == VINYL),
             format: filled(Some(formats.join(", "))),
             thumbnail_url: filled(self.thumb),
+            matches_catalog_number: false,
+            in_collection: false,
         }
     }
 }
@@ -492,6 +500,8 @@ mod tests {
                 format: Some("Vinyl, LP, Compilation, Reissue".to_owned()),
                 is_vinyl: true,
                 thumbnail_url: None,
+                matches_catalog_number: false,
+                in_collection: false,
             }
         );
         let request = &mock.requests()[0];

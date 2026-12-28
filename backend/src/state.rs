@@ -9,6 +9,7 @@ use crate::{
     config::Config,
     data_dir::DataDir,
     db,
+    sources::Sources,
 };
 
 pub type AppState = Arc<App>;
@@ -20,6 +21,7 @@ pub struct App {
     pub db: SqlitePool,
     pub oidc: OidcClient,
     pub limits: RequestLimits,
+    pub sources: Sources,
 }
 
 impl App {
@@ -30,6 +32,7 @@ impl App {
         Ok(Arc::new(Self {
             oidc: OidcClient::new(&config)?,
             limits: RequestLimits::default(),
+            sources: Sources::new(&config, &db)?,
             config,
             data_dir,
             db,

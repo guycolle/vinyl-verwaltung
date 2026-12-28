@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE collection_items\n        SET purchase_date = ?, shop = ?, price_cents = ?, currency = ?, media_condition = ?,\n            sleeve_condition = ?, notes = ?\n        WHERE id = ? AND user_id = ?\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": []
+  },
+  "hash": "3d752e0c5f0ffd8fa69c270350a89190fb48ce0f651c7ae8b7e410b5bd310db6"
+}

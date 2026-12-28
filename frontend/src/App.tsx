@@ -3,9 +3,17 @@ import { Route, Routes } from "react-router";
 import { errorMessage } from "./api/messages";
 import { useMe } from "./api/session";
 import { AccountPage } from "./pages/AccountPage";
+import { AddPage } from "./pages/add/AddPage";
+import { AlbumPage } from "./pages/add/AlbumPage";
+import { BarcodePage } from "./pages/add/BarcodePage";
+import { ImportPage } from "./pages/add/ImportPage";
+import { ManualPage } from "./pages/add/ManualPage";
+import { SearchPage } from "./pages/add/SearchPage";
+import { CollectionItemPage } from "./pages/CollectionItemPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { ReleasePage } from "./pages/ReleasePage";
 import { AppShell } from "./ui/AppShell";
 import { Notice } from "./ui/Notice";
 
@@ -32,7 +40,17 @@ export function App() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<PlaceholderPage title="Bibliothek" />} />
-        <Route path="hinzufuegen" element={<PlaceholderPage title="Platte hinzufügen" />} />
+        <Route path="sammlung/:id" element={<CollectionItemPage />} />
+        <Route path="pressung/:id" element={<ReleasePage />} />
+        <Route path="hinzufuegen">
+          <Route index element={<AddPage />} />
+          <Route path="barcode" element={<BarcodePage />} />
+          <Route path="suche" element={<SearchPage />} />
+          <Route path="album/:masterId" element={<AlbumPage />} />
+          <Route path="manuell" element={<ManualPage />} />
+          <Route path="discogs/:id" element={<ImportPage source="discogs" />} />
+          <Route path="musicbrainz/:id" element={<ImportPage source="musicbrainz" />} />
+        </Route>
         <Route path="wunschliste" element={<PlaceholderPage title="Wunschliste" />} />
         <Route path="statistik" element={<PlaceholderPage title="Statistik" />} />
         <Route path="konto" element={<AccountPage />} />

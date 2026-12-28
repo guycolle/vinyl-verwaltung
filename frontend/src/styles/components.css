@@ -4,7 +4,13 @@
   gap: var(--space-5);
 }
 
+.full {
+  justify-items: stretch;
+  width: 100%;
+}
+
 .narrow {
+  width: 100%;
   max-width: 34rem;
 }
 
@@ -14,6 +20,45 @@
 
 .soft {
   color: var(--ink-soft);
+}
+
+.small {
+  font-size: var(--text-small);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  /* Leaves room for the account button. */
+  padding-right: 3rem;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--sunken);
+}
+
+.page-header > .icon-button:first-child {
+  margin-left: -0.6rem;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 .button {
@@ -89,7 +134,26 @@
 
 .loading {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  width: 100%;
   min-height: 40dvh;
   color: var(--ink-soft);
+}
+
+.turntable {
+  width: 4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--paper) 0 4%, var(--sticker) 5% 32%, transparent 33%),
+    conic-gradient(#2f3438, #0e1011 12% 38%, #2f3438 50%, #0e1011 62% 88%, #2f3438);
+  animation: turn 1.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
 }

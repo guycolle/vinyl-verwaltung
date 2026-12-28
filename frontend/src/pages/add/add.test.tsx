@@ -1,0 +1,210 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import type { Pressing } from "../../api/generated/Pressing";
+import type { ReleaseView } from "../../api/generated/ReleaseView";
+import { parseTracks } from "../../features/add/parseTracks";
+import { today } from "../../lib/format";
+import { anna, bodies, mockBackend } from "../../test/backend";
+import { renderApp } from "../../test/render";
+
+const pressing: Pressing = {
+  source: "discogs",
+  id: "7445961",
+  master_id: 42476,
+  artist: "Nirvana",
+  title: "Nirvana",
+  year: 2015,
+  country: "Europe",
+  label: "DGC",
+  catalog_number: "0602547378781",
+  format: "Vinyl, LP",
+  thumbnail_url: null,
+  is_vinyl: true,
+  matches_catalog_number: false,
+  in_collection: false,
+};
+
+const release: ReleaseView = {
+  id: 7,
+  source: "discogs",
+  source_url: "https://www.discogs.com/release/7445961",
+  artist: "Nirvana",
+  title: "Nirvana",
+  year: 2015,
+  country: "Europe",
+  label: "DGC",
+  catalog_number: "0602547378781",
+  barcode: "602547378781",
+  format: "Vinyl, LP",
+  genres: ["Rock"],
+  styles: ["Grunge"],
+  cover_url: null,
+  description: null,
+  tracks: [
+    { position: "A1", title: "You Know You're Right", duration: "3:38" },
+    { position: "B1", title: "In Bloom", duration: null },
+  ],
+  copies: 0,
+  other_pressings: 0,
+  wishlist_item_id: null,
+};
+
+const base = {
+  "GET /api/me": { json: anna },
+  "GET /api/collection/shops": { json: ["Rillenladen"] },
+  "POST /api/releases/import": { json: release },
+  "GET /api/releases/7": { json: release },
+  "POST /api/releases/7/description": {
+    json: {
+      ...release,
+      description: { text: "Ein Album.", source: "wikipedia", url: "https://de.wikipedia.org/wiki/X", language: "de" },
+    },
+  },
+};
+
+test("adds a record from the typed barcode to the collection", async () => {
+  const backend = mockBackend({
+    ...base,
+    "GET /api/search/barcode": {
+      json: { pressings: [pressing, { ...pressing, id: "2", country: "US", is_vinyl: false, in_collection: true }] },
+    },
+    "POST /api/collection": { json: { id: 3 } },
+    "GET /api/collection/3": {
+      json: {
+        id: 3,
+        release: { ...release, copies: 1 },
+        purchase: {
+          purchase_date: "2026-11-28",
+          shop: "Rillenladen",
+          price_cents: 3850,
+          currency: "CHF",
+          media_condition: "VG+",
+          sleeve_condition: null,
+          notes: null,
+        },
+      },
+    },
+  });
+  const user = userEvent.setup();
+  renderApp("/hinzufuegen/barcode");
+
+  // The test environment has no camera.
+  expect(await screen.findByText(/Kamera lässt sich nicht öffnen/)).toBeVisible();
+  const input = screen.getByLabelText("Oder Nummer eintippen");
+  await user.type(input, "123{Enter}");
+  expect(screen.getByText("Ein Barcode hat 8 bis 14 Ziffern.")).toBeVisible();
+  await user.clear(input);
+  await user.type(input, "6 02547 37878 1{Enter}");
+
+  const european = await screen.findByRole("link", { name: /2015 · Europa/ });
+  const american = screen.getByRole("link", { name: /2015 · USA/ });
+  expect(european).not.toHaveTextContent("Keine Schallplatte");
+  expect(american).toHaveTextContent("Keine Schallplatte");
+  expect(american).toHaveTextContent("In deiner Sammlung");
+  await user.click(european);
+
+  expect(await screen.findByRole("heading", { level: 1, name: "Nirvana" })).toBeVisible();
+  expect(await screen.findByText("Ein Album.")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Seite B" })).toBeVisible();
+
+  await user.click(screen.getByRole("button", { name: "In die Sammlung" }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.getByLabelText("Kaufdatum")).toHaveValue(today());
+  await user.type(dialog.getByLabelText("Preis"), "viel");
+  await user.click(dialog.getByRole("button", { name: "Aufnehmen" }));
+  expect(dialog.getByText("Gib einen Betrag wie 38.50 ein.")).toBeVisible();
+  expect(bodies(backend, "POST /api/collection")).toHaveLength(0);
+
+  await user.clear(dialog.getByLabelText("Preis"));
+  await user.type(dialog.getByLabelText("Preis"), "38.50");
+  await user.type(dialog.getByLabelText("Shop"), "Rillenladen");
+  const media = within(dialog.getByRole("group", { name: /Zustand der Platte/ }));
+  await user.click(media.getByRole("radio", { name: /VG\+/ }));
+  await user.click(dialog.getByRole("button", { name: "Aufnehmen" }));
+
+  expect(await screen.findByText(/am 28.11.2026 bei Rillenladen für CHF 38.50/)).toBeVisible();
+  expect(bodies(backend, "POST /api/collection")[0]).toMatchObject({
+    release_id: 7,
+    price_cents: 3850,
+    currency: "CHF",
+    shop: "Rillenladen",
+    media_condition: "VG+",
+    sleeve_condition: null,
+  });
+});
+
+test("offers other ways when the barcode is unknown", async () => {
+  mockBackend({ ...base, "GET /api/search/barcode": { json: { pressings: [] } } });
+  renderApp("/hinzufuegen/barcode?nr=5012394144777");
+  const link = await screen.findByRole("link", { name: "Manuell erfassen" });
+  expect(link).toHaveAttribute("href", "/hinzufuegen/manuell?barcode=5012394144777");
+  expect(screen.getByRole("link", { name: "Nach Titel suchen" })).toBeVisible();
+});
+
+test("filters many pressings by country and text", async () => {
+  const pressings = ["Germany", "Germany", "UK", "UK", "US", "Japan"].map((country, index) => ({
+    ...pressing,
+    id: String(index),
+    country,
+    label: index === 1 ? "Geffen" : "DGC",
+  }));
+  mockBackend({ ...base, "GET /api/masters/42476/pressings": { json: { pressings, truncated: false } } });
+  const user = userEvent.setup();
+  renderApp("/hinzufuegen/album/42476?titel=Nirvana");
+  await user.selectOptions(await screen.findByLabelText("Land"), "Deutschland");
+  expect(screen.getByText("2 Pressungen")).toBeVisible();
+  await user.type(screen.getByLabelText("Filtern"), "geffen");
+  expect(screen.getByText("1 Pressung")).toBeVisible();
+});
+
+test("puts a release on the wishlist", async () => {
+  let isOnWishlist = false;
+  const backend = mockBackend({
+    ...base,
+    "GET /api/releases/7": () => ({ json: { ...release, wishlist_item_id: isOnWishlist ? 4 : null } }),
+    "POST /api/wishlist": () => {
+      isOnWishlist = true;
+      return { json: { id: 4 } };
+    },
+  });
+  const user = userEvent.setup();
+  renderApp("/pressung/7");
+  await user.click(await screen.findByRole("button", { name: "Auf die Wunschliste" }));
+  expect(await screen.findByRole("link", { name: "Auf der Wunschliste" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Gekauft" })).toBeVisible();
+  expect(bodies(backend, "POST /api/wishlist")).toEqual([{ release_id: 7 }]);
+});
+
+test("saves a manual entry", async () => {
+  const backend = mockBackend({ ...base, "POST /api/releases/manual": { json: { id: 7 } } });
+  const user = userEvent.setup();
+  renderApp("/hinzufuegen/manuell?titel=Demo");
+  await user.click(await screen.findByRole("button", { name: "Speichern und weiter" }));
+  expect(screen.getByText("Gib den Interpreten an.")).toBeVisible();
+  await user.type(screen.getByLabelText("Interpret"), "Schülerband");
+  await user.type(screen.getByLabelText("Titelliste"), "A1 Intro 1:02{Enter}Zugabe");
+  await user.click(screen.getByRole("button", { name: "Speichern und weiter" }));
+  await waitFor(() => {
+    expect(bodies(backend, "POST /api/releases/manual")).toHaveLength(1);
+  });
+  const form = bodies(backend, "POST /api/releases/manual")[0] as FormData;
+  expect(JSON.parse(form.get("release") as string)).toMatchObject({
+    artist: "Schülerband",
+    title: "Demo",
+    year: null,
+    tracks: [{ position: "A1", title: "Intro", duration: "1:02" }, { title: "Zugabe" }],
+  });
+});
+
+test.each([
+  ["A1 Intro 1:02", { position: "A1", title: "Intro", duration: "1:02" }],
+  ["1. Intro", { position: "1", title: "Intro", duration: null }],
+  ["B. Lange Seite 22:43", { position: "B", title: "Lange Seite", duration: "22:43" }],
+  ["99 Luftballons", { position: null, title: "99 Luftballons", duration: null }],
+  ["A Day in the Life", { position: null, title: "A Day in the Life", duration: null }],
+  ["Zugabe", { position: null, title: "Zugabe", duration: null }],
+  ["ABC", { position: null, title: "ABC", duration: null }],
+])("reads the track «%s»", (line, track) => {
+  expect(parseTracks(line)).toEqual([track]);
+});

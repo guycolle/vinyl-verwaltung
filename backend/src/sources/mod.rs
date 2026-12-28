@@ -40,7 +40,7 @@ pub enum SourceError {
 
 type Result<T> = std::result::Result<T, SourceError>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
 pub enum Source {
@@ -65,6 +65,10 @@ pub struct Pressing {
     pub format: Option<String>,
     pub is_vinyl: bool,
     pub thumbnail_url: Option<String>,
+    /// Same catalog number as the one that was searched for.
+    pub matches_catalog_number: bool,
+    /// The user already owns this pressing.
+    pub in_collection: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,6 +106,8 @@ pub trait ReleaseDatabase: Debug + Send + Sync {
     async fn find_by_barcode(&self, barcode: &Barcode) -> Result<Vec<Pressing>>;
     /// Vinyl only.
     async fn find_by_title(&self, artist: &str, title: &str) -> Result<Vec<Pressing>>;
+    /// Vinyl only.
+    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>>;
     async fn release(&self, id: &str) -> Result<ReleaseDetails>;
 }
 
@@ -125,7 +131,8 @@ pub struct Description {
     pub text: String,
     /// ISO 639-1.
     pub language: &'static str,
-    pub url: String,
+    /// Where the text comes from. Required by the licence of Wikipedia and Last.fm.
+    pub url: Option<String>,
 }
 
 /// A source of texts about albums.

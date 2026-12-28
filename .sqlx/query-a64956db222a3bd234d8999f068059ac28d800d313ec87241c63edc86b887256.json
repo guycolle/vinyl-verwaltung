@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT DISTINCT cover_path AS \"cover!\" FROM releases WHERE cover_path IS NOT NULL",
+  "describe": {
+    "columns": [
+      {
+        "name": "cover!",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "cover_path"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "a64956db222a3bd234d8999f068059ac28d800d313ec87241c63edc86b887256"
+}

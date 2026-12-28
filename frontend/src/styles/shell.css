@@ -5,6 +5,7 @@
 }
 
 .shell-main {
+  position: relative;
   width: 100%;
   max-width: 76rem;
   margin-inline: auto;
@@ -12,12 +13,14 @@
 }
 
 .shell-account {
-  float: right;
+  position: absolute;
+  top: calc(var(--space-4) + env(safe-area-inset-top));
+  right: var(--space-2);
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  margin: -0.35rem -0.5rem 0 var(--space-3);
   border-radius: 50%;
 }
 
@@ -98,6 +101,11 @@
 
   .shell-main {
     padding: var(--space-6) var(--space-6);
+  }
+
+  .shell-account {
+    top: calc(var(--space-6) - 0.35rem);
+    right: var(--space-6);
   }
 }
 

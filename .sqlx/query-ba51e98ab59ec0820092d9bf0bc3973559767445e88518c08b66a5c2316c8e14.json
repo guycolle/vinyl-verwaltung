@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT DISTINCT r.discogs_release_id, r.musicbrainz_release_id\n        FROM collection_items c\n        JOIN releases r ON r.id = c.release_id\n        WHERE c.user_id = ?\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "discogs_release_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "discogs_release_id"
+          }
+        }
+      },
+      {
+        "name": "musicbrainz_release_id",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "musicbrainz_release_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true,
+      true
+    ]
+  },
+  "hash": "ba51e98ab59ec0820092d9bf0bc3973559767445e88518c08b66a5c2316c8e14"
+}

@@ -2,12 +2,15 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** The rejected input field, if the code is `invalid`. */
+  readonly field: string | undefined;
 
-  constructor(status: number, code: string) {
+  constructor(status: number, code: string, field?: string) {
     super(code);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.field = field;
   }
 }
 
@@ -51,17 +54,17 @@ export async function request<T>(
     throw new ApiError(0, "offline");
   }
   if (!response.ok) {
-    throw new ApiError(response.status, await errorCode(response));
+    throw await errorFrom(response);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-async function errorCode(response: Response): Promise<string> {
+async function errorFrom(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { code?: unknown };
-    return typeof body.code === "string" ? body.code : "unknown";
+    const { code, field } = (await response.json()) as { code?: string; field?: string };
+    return new ApiError(response.status, code ?? "unknown", field);
   } catch {
     // For example an HTML error page of the reverse proxy.
-    return "unknown";
+    return new ApiError(response.status, "unknown");
   }
 }

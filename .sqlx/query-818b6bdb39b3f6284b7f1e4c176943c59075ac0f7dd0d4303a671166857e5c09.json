@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO collection_items (\n            user_id, release_id, purchase_date, shop, price_cents, currency, media_condition,\n            sleeve_condition, notes\n        )\n        SELECT ?, id, ?, ?, ?, ?, ?, ?, ? FROM releases WHERE id = ?\n        RETURNING id AS \"id!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection_items",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 9
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "818b6bdb39b3f6284b7f1e4c176943c59075ac0f7dd0d4303a671166857e5c09"
+}

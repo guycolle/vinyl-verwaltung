@@ -2,6 +2,8 @@ import "@fontsource-variable/archivo/standard.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/components.css";
+import "./styles/forms.css";
+import "./styles/records.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";

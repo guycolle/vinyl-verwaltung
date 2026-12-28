@@ -1,0 +1,242 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT id, discogs_release_id, discogs_master_id, musicbrainz_release_id, artist, title,\n               year, country, label, catalog_number, barcode, format,\n               genres AS \"genres: Json<Vec<String>>\", styles AS \"styles: Json<Vec<String>>\",\n               description, description_source, raw_source AS \"raw_source: Json<Value>\",\n               cover_path, fetched_at\n        FROM releases\n        WHERE id = ?\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "discogs_release_id",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "discogs_release_id"
+          }
+        }
+      },
+      {
+        "name": "discogs_master_id",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "discogs_master_id"
+          }
+        }
+      },
+      {
+        "name": "musicbrainz_release_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "musicbrainz_release_id"
+          }
+        }
+      },
+      {
+        "name": "artist",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "artist"
+          }
+        }
+      },
+      {
+        "name": "title",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "name": "year",
+        "ordinal": 6,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "year"
+          }
+        }
+      },
+      {
+        "name": "country",
+        "ordinal": 7,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "name": "label",
+        "ordinal": 8,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "name": "catalog_number",
+        "ordinal": 9,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "catalog_number"
+          }
+        }
+      },
+      {
+        "name": "barcode",
+        "ordinal": 10,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "barcode"
+          }
+        }
+      },
+      {
+        "name": "format",
+        "ordinal": 11,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "format"
+          }
+        }
+      },
+      {
+        "name": "genres: Json<Vec<String>>",
+        "ordinal": 12,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "genres"
+          }
+        }
+      },
+      {
+        "name": "styles: Json<Vec<String>>",
+        "ordinal": 13,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "styles"
+          }
+        }
+      },
+      {
+        "name": "description",
+        "ordinal": 14,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "name": "description_source",
+        "ordinal": 15,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "description_source"
+          }
+        }
+      },
+      {
+        "name": "raw_source: Json<Value>",
+        "ordinal": 16,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "raw_source"
+          }
+        }
+      },
+      {
+        "name": "cover_path",
+        "ordinal": 17,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "cover_path"
+          }
+        }
+      },
+      {
+        "name": "fetched_at",
+        "ordinal": 18,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "fetched_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "c204a5fc9ef36f089ca9f4f496249202541769f21e23e1aaec5c524e2da969f8"
+}

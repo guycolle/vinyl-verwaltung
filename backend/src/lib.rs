@@ -2,14 +2,20 @@
 
 pub mod auth;
 pub mod barcode;
+pub mod catalog;
+pub mod collection;
 pub mod config;
+pub mod covers;
 pub mod data_dir;
 pub mod db;
 pub mod error;
 pub mod healthcheck;
 pub mod http;
+pub mod images;
+pub mod releases;
 pub mod sources;
 pub mod state;
 pub mod telemetry;
 pub mod text;
 pub mod users;
+pub mod wishlist;

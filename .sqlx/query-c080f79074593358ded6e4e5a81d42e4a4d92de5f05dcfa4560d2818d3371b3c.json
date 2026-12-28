@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO tracks (release_id, position, title, duration) VALUES (?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "c080f79074593358ded6e4e5a81d42e4a4d92de5f05dcfa4560d2818d3371b3c"
+}

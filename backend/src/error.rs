@@ -4,10 +4,16 @@
 
 use axum::{
     Json,
+    extract::{
+        multipart::{MultipartError, MultipartRejection},
+        rejection::{JsonRejection, PathRejection, QueryRejection},
+    },
     http::{HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+
+use crate::{images::ImageError, sources::SourceError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ApiError {
@@ -20,6 +26,16 @@ pub enum ApiError {
     NotFound,
     #[error("method not allowed")]
     MethodNotAllowed,
+    #[error("invalid value for {field}")]
+    Invalid { field: &'static str },
+    #[error("the upload is too large")]
+    TooLarge,
+    #[error("not a supported image")]
+    UnsupportedImage,
+    #[error("an external service is busy")]
+    SourceBusy,
+    #[error("an external service is not available")]
+    SourceUnavailable,
     #[error("too many requests")]
     TooManyRequests { retry_after_seconds: u64 },
     #[error("internal error: {0:#}")]
@@ -38,9 +54,76 @@ impl From<tower_sessions::session::Error> for ApiError {
     }
 }
 
+impl From<SourceError> for ApiError {
+    fn from(error: SourceError) -> Self {
+        match error {
+            SourceError::NotFound { .. } => Self::NotFound,
+            SourceError::Busy { .. } => {
+                tracing::warn!(%error, "upstream");
+                Self::SourceBusy
+            }
+            SourceError::Unauthorized { .. } => {
+                tracing::error!(%error, "check the credentials in the configuration");
+                Self::SourceUnavailable
+            }
+            SourceError::Unavailable { .. } => {
+                tracing::warn!(%error, "upstream");
+                Self::SourceUnavailable
+            }
+        }
+    }
+}
+
+impl From<ImageError> for ApiError {
+    fn from(_: ImageError) -> Self {
+        Self::UnsupportedImage
+    }
+}
+
+impl From<JsonRejection> for ApiError {
+    fn from(rejection: JsonRejection) -> Self {
+        if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            Self::TooLarge
+        } else {
+            Self::Invalid { field: "body" }
+        }
+    }
+}
+
+impl From<QueryRejection> for ApiError {
+    fn from(_: QueryRejection) -> Self {
+        Self::Invalid { field: "query" }
+    }
+}
+
+impl From<PathRejection> for ApiError {
+    fn from(_: PathRejection) -> Self {
+        Self::NotFound
+    }
+}
+
+impl From<MultipartRejection> for ApiError {
+    fn from(_: MultipartRejection) -> Self {
+        Self::Invalid { field: "body" }
+    }
+}
+
+impl From<MultipartError> for ApiError {
+    fn from(error: MultipartError) -> Self {
+        if error.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            Self::TooLarge
+        } else {
+            Self::Invalid { field: "body" }
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 struct ErrorBody {
     code: &'static str,
+    /// The rejected input field.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    field: Option<&'static str>,
 }
 
 impl ApiError {
@@ -50,6 +133,11 @@ impl ApiError {
             Self::CsrfRejected => (StatusCode::FORBIDDEN, "csrf_rejected"),
             Self::NotFound => (StatusCode::NOT_FOUND, "not_found"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
+            Self::Invalid { .. } => (StatusCode::UNPROCESSABLE_ENTITY, "invalid"),
+            Self::TooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "too_large"),
+            Self::UnsupportedImage => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_image"),
+            Self::SourceBusy => (StatusCode::SERVICE_UNAVAILABLE, "source_busy"),
+            Self::SourceUnavailable => (StatusCode::BAD_GATEWAY, "source_unavailable"),
             Self::TooManyRequests { .. } => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
@@ -62,7 +150,11 @@ impl IntoResponse for ApiError {
             tracing::error!(error = format!("{error:#}"), "request failed");
         }
         let (status, code) = self.parts();
-        let mut response = (status, Json(ErrorBody { code })).into_response();
+        let field = match self {
+            Self::Invalid { field } => Some(field),
+            _ => None,
+        };
+        let mut response = (status, Json(ErrorBody { code, field })).into_response();
         if let Self::TooManyRequests {
             retry_after_seconds,
         } = self

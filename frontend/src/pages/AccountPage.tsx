@@ -1,6 +1,7 @@
 import { errorMessage } from "../api/messages";
 import { useLogout, useMe } from "../api/session";
 import { Notice } from "../ui/Notice";
+import { PageHeader } from "../ui/PageHeader";
 
 export function AccountPage() {
   const { data: me } = useMe();
@@ -10,7 +11,7 @@ export function AccountPage() {
   }
   return (
     <div className="stack narrow">
-      <h1>Konto</h1>
+      <PageHeader title="Konto" parent="/" />
       <div>
         <p className="strong">{me.display_name}</p>
         <p className="soft">{me.email}</p>

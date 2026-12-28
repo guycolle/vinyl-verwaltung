@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO releases (\n            discogs_release_id, discogs_master_id, musicbrainz_release_id, artist, title, year,\n            country, label, catalog_number, barcode, format, genres, styles, raw_source, fetched_at\n        )\n        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\n        ON CONFLICT DO UPDATE\n        SET discogs_master_id = excluded.discogs_master_id,\n            artist = excluded.artist,\n            title = excluded.title,\n            year = excluded.year,\n            country = excluded.country,\n            label = excluded.label,\n            catalog_number = excluded.catalog_number,\n            barcode = excluded.barcode,\n            format = excluded.format,\n            genres = excluded.genres,\n            styles = excluded.styles,\n            -- Where the description comes from is still needed.\n            raw_source = json_patch(\n                excluded.raw_source,\n                json_object('description', releases.raw_source -> '$.description')\n            ),\n            fetched_at = excluded.fetched_at\n        RETURNING id AS \"id!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 15
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "53d035deef2c9cff73633dd57ee37665d4832faf625aecbd5e4a109f16163ed0"
+}

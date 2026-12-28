@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        DELETE FROM releases\n        WHERE id = ?\n          AND discogs_release_id IS NULL\n          AND musicbrainz_release_id IS NULL\n          AND NOT EXISTS (SELECT 1 FROM collection_items WHERE release_id = releases.id)\n          AND NOT EXISTS (SELECT 1 FROM wishlist_items WHERE release_id = releases.id)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": []
+  },
+  "hash": "a66568cb01c406b57e85c345562dc006ed42dd97a5c4c2085cf8b48e68fd9527"
+}

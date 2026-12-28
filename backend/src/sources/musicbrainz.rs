@@ -74,6 +74,14 @@ impl ReleaseDatabase for MusicBrainz {
         Ok(hits)
     }
 
+    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>> {
+        let mut hits = self
+            .search(&format!("format:vinyl AND catno:{}", phrase(number)))
+            .await?;
+        hits.retain(|hit| hit.is_vinyl);
+        Ok(hits)
+    }
+
     async fn release(&self, id: &str) -> Result<ReleaseDetails> {
         let id = Uuid::parse_str(id).map_err(|_| self.api.not_found())?;
         let raw: Value = self
@@ -254,6 +262,8 @@ impl Release {
             is_vinyl: self.is_vinyl(),
             // The search does not tell whether there is a cover. The client handles missing ones.
             thumbnail_url: Some(format!("{cover_art}/release/{}/front-250", self.id)),
+            matches_catalog_number: false,
+            in_collection: false,
         }
     }
 
@@ -367,6 +377,8 @@ mod tests {
                 format: Some("12\" Vinyl".to_owned()),
                 is_vinyl: true,
                 thumbnail_url: Some(format!("{}/release/{ID}/front-250", mock.url)),
+                matches_catalog_number: false,
+                in_collection: false,
             }
         );
         assert!(!hits[1].is_vinyl);

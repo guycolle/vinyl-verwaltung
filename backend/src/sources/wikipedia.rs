@@ -105,7 +105,7 @@ impl DescriptionSource for Wikipedia {
         Ok(page.map(|page| Description {
             text: text::excerpt(&page.paragraphs(), MAX_CHARACTERS),
             language: self.language,
-            url: page.fullurl,
+            url: Some(page.fullurl),
         }))
     }
 }
@@ -188,7 +188,10 @@ mod tests {
                 .starts_with("Nevermind ist das zweite Studioalbum")
         );
         assert_eq!(description.language, "de");
-        assert_eq!(description.url, "https://de.wikipedia.org/wiki/Nevermind");
+        assert_eq!(
+            description.url.as_deref(),
+            Some("https://de.wikipedia.org/wiki/Nevermind")
+        );
     }
 
     #[tokio::test]

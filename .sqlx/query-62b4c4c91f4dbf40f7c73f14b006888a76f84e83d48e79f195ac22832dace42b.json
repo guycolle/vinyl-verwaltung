@@ -1,0 +1,28 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT count(*) FILTER (WHERE owned.id = wanted.id) AS \"same!: i64\",\n               count(*) FILTER (WHERE owned.id <> wanted.id) AS \"other_pressings!: i64\"\n        FROM releases wanted\n        JOIN releases owned\n          ON owned.id = wanted.id OR owned.discogs_master_id = wanted.discogs_master_id\n        JOIN collection_items c ON c.release_id = owned.id AND c.user_id = ?\n        WHERE wanted.id = ?\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "same!: i64",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      },
+      {
+        "name": "other_pressings!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "62b4c4c91f4dbf40f7c73f14b006888a76f84e83d48e79f195ac22832dace42b"
+}

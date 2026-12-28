@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        UPDATE releases\n        SET description = ?,\n            description_source = ?,\n            raw_source = json_set(coalesce(raw_source, '{}'), '$.description', json(?))\n        WHERE id = ? AND description IS NULL\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "48bf544914f1de31ecb3e7c5a726aa4a2dafb72b28676efff24e9ba8a3329289"
+}

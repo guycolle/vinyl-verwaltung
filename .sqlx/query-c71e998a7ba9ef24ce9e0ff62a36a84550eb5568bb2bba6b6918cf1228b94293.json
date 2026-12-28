@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM collection_items WHERE id = ? AND user_id = ? RETURNING release_id",
+  "describe": {
+    "columns": [
+      {
+        "name": "release_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "collection_items",
+            "name": "release_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "c71e998a7ba9ef24ce9e0ff62a36a84550eb5568bb2bba6b6918cf1228b94293"
+}
