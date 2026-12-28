@@ -1,0 +1,27 @@
+{
+  "id": "gen-1766900000-example",
+  "provider": "Example",
+  "model": "vendor/vision-model",
+  "object": "chat.completion",
+  "created": 1766900000,
+  "choices": [
+    {
+      "logprobs": null,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"artist\": \"Nirvana\", \"title\": \"Nirvana\", \"label\": \"Geffen Records\", \"catalog_number\": \"B0023396-01\", \"visible_text\": \"NIRVANA\", \"confidence\": 0.94}",
+        "refusal": null,
+        "reasoning": null
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 1402,
+    "completion_tokens": 61,
+    "total_tokens": 1463,
+    "cost": 0.00118
+  }
+}

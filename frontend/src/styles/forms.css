@@ -154,7 +154,8 @@
   background: var(--sunken);
 }
 
-.cover-picker input:focus-visible + label {
+.cover-picker input:focus-visible + label,
+.file-button input:focus-visible + label {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }

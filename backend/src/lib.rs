@@ -1,5 +1,6 @@
 //! Vinyl collection manager: HTTP API and embedded web frontend in one binary.
 
+pub mod ai;
 pub mod auth;
 pub mod barcode;
 pub mod catalog;

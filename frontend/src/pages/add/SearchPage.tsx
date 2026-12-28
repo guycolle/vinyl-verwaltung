@@ -1,22 +1,26 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 
 import { useTextSearch, type TextSearch } from "../../api/catalog";
 import type { Album } from "../../api/generated/Album";
+import type { RecognitionView } from "../../api/generated/RecognitionView";
 import { searchFrom, searchParams } from "../../features/add/textSearch";
 import { count } from "../../lib/format";
 import { joinParts } from "../../lib/text";
 import { Cover } from "../../ui/Cover";
 import { Field } from "../../ui/Field";
+import { Notice } from "../../ui/Notice";
 import { PageHeader } from "../../ui/PageHeader";
 import { Failure, Loading } from "../../ui/Status";
 
 export function SearchPage() {
   const [params, setParams] = useSearchParams();
   const search = searchFrom(params);
+  const state = useLocation().state as { recognition?: RecognitionView } | null;
   return (
     <div className="stack">
       <PageHeader title="Nach Titel suchen" parent="/hinzufuegen" />
+      {state?.recognition && <RecognitionNotice recognition={state.recognition} />}
       <SearchForm
         // Fills in the fields again after «back».
         key={params.toString()}
@@ -27,6 +31,20 @@ export function SearchPage() {
       />
       <Results search={search} />
     </div>
+  );
+}
+
+const lowConfidence = 0.6;
+const fewCalls = 10;
+
+function RecognitionNotice({ recognition: { confidence, remaining } }: { recognition: RecognitionView }) {
+  return (
+    <Notice tone="info">
+      {confidence < lowConfidence
+        ? "Das Foto war schwer zu lesen. Prüfe Interpret und Titel."
+        : "Vom Foto gelesen. Stimmt etwas nicht, korrigiere die Felder und suche noch einmal."}
+      {remaining <= fewCalls && ` Heute sind noch ${remaining} KI-Aufrufe möglich.`}
+    </Notice>
   );
 }
 

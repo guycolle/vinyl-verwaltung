@@ -1,0 +1,27 @@
+{
+  "id": "gen-1766900001-example",
+  "provider": "Example",
+  "model": "vendor/vision-model",
+  "object": "chat.completion",
+  "created": 1766900001,
+  "choices": [
+    {
+      "logprobs": null,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"description\": \"Die europäische Pressung von 2015 ist beim Label DGC erschienen. Die LP enthält 14 Titel, darunter «Lithium», und gehört zu den grossen Kompilationen. Auf weißem Grund.\"}",
+        "refusal": null,
+        "reasoning": null
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 488,
+    "completion_tokens": 57,
+    "total_tokens": 545,
+    "cost": 0.0004
+  }
+}

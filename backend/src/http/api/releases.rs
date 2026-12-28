@@ -167,7 +167,7 @@ pub async fn describe(
     let release = releases::find(&app.db, id)
         .await?
         .ok_or(ApiError::NotFound)?;
-    catalog::describe(&app, &release).await?;
+    catalog::describe(&app, user.id, &release).await?;
     ReleaseView::load(&app, user.id, id).await.map(Json)
 }
 

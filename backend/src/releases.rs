@@ -33,6 +33,13 @@ pub struct Release {
     pub fetched_at: Option<i64>,
 }
 
+impl Release {
+    /// Entered by hand, so no source knows it.
+    pub fn is_manual(&self) -> bool {
+        self.discogs_release_id.is_none() && self.musicbrainz_release_id.is_none()
+    }
+}
+
 pub async fn find(db: &SqlitePool, id: i64) -> Result<Option<Release>, sqlx::Error> {
     sqlx::query_as!(
         Release,

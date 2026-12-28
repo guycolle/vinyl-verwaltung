@@ -5,6 +5,7 @@ mod covers;
 mod extract;
 mod input;
 mod me;
+mod recognize;
 mod releases;
 mod search;
 mod wishlist;
@@ -24,6 +25,7 @@ const MAX_UPLOAD_BYTES: usize = input::MAX_IMAGE_BYTES + 256 * 1024;
 pub fn routes() -> Router<AppState> {
     let uploads = Router::new()
         .route("/releases/manual", post(releases::create_manual))
+        .route("/recognize", post(recognize::photo))
         .layer(DefaultBodyLimit::max(MAX_UPLOAD_BYTES));
     Router::new()
         .route("/me", get(me::show))

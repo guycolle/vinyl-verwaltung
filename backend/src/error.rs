@@ -36,6 +36,12 @@ pub enum ApiError {
     SourceBusy,
     #[error("an external service is not available")]
     SourceUnavailable,
+    #[error("the user has no AI calls left today")]
+    AiLimitReached,
+    #[error("the language model is not available")]
+    AiUnavailable,
+    #[error("the language model gave no usable answer")]
+    AiUnusable,
     #[error("too many requests")]
     TooManyRequests { retry_after_seconds: u64 },
     #[error("internal error: {0:#}")]
@@ -64,6 +70,10 @@ impl From<SourceError> for ApiError {
             }
             SourceError::Unauthorized { .. } => {
                 tracing::error!(%error, "check the credentials in the configuration");
+                Self::SourceUnavailable
+            }
+            SourceError::Rejected { .. } => {
+                tracing::error!(%error, "upstream");
                 Self::SourceUnavailable
             }
             SourceError::Unavailable { .. } => {
@@ -138,6 +148,9 @@ impl ApiError {
             Self::UnsupportedImage => (StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_image"),
             Self::SourceBusy => (StatusCode::SERVICE_UNAVAILABLE, "source_busy"),
             Self::SourceUnavailable => (StatusCode::BAD_GATEWAY, "source_unavailable"),
+            Self::AiLimitReached => (StatusCode::TOO_MANY_REQUESTS, "ai_limit_reached"),
+            Self::AiUnavailable => (StatusCode::BAD_GATEWAY, "ai_unavailable"),
+            Self::AiUnusable => (StatusCode::BAD_GATEWAY, "ai_unusable"),
             Self::TooManyRequests { .. } => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }

@@ -125,6 +125,11 @@
   font-weight: 650;
 }
 
+.photo-preview {
+  max-height: 40dvh;
+  margin-inline: auto;
+}
+
 .scanner {
   position: relative;
   width: 100%;

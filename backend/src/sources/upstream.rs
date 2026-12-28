@@ -251,8 +251,7 @@ impl Upstream {
                         _ => return Ok(response),
                     }
                 }
-                // The URL can contain a key.
-                Err(error) => (self.unavailable(describe(error.without_url())), pause),
+                Err(error) => (self.unavailable(describe(error)), pause),
             };
             if attempt >= ATTEMPTS || wait > MAX_WAIT {
                 return Err(problem);
@@ -264,19 +263,10 @@ impl Upstream {
         Err(self.unavailable("no attempt left"))
     }
 
-    pub async fn read(&self, mut response: Response, limit: usize) -> Result<Vec<u8>> {
-        let mut body = Vec::new();
-        while let Some(chunk) = response
-            .chunk()
+    pub async fn read(&self, response: Response, limit: usize) -> Result<Vec<u8>> {
+        read(response, limit)
             .await
-            .map_err(|error| self.unavailable(describe(error.without_url())))?
-        {
-            if body.len() + chunk.len() > limit {
-                return Err(self.unavailable("the answer is too large"));
-            }
-            body.extend_from_slice(&chunk);
-        }
-        Ok(body)
+            .map_err(|reason| self.unavailable(reason))
     }
 
     pub fn http(&self) -> &Client {
@@ -284,8 +274,20 @@ impl Upstream {
     }
 }
 
+/// Stops when the answer is larger than `limit`.
+pub async fn read(mut response: Response, limit: usize) -> std::result::Result<Vec<u8>, String> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(describe)? {
+        if body.len() + chunk.len() > limit {
+            return Err("the answer is too large".to_owned());
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
+}
+
 /// Only the form in seconds. The date form is not used by our services.
-fn retry_after(response: &Response) -> Option<Duration> {
+pub fn retry_after(response: &Response) -> Option<Duration> {
     let value = response.headers().get(RETRY_AFTER)?.to_str().ok()?;
     value.trim().parse().ok().map(Duration::from_secs)
 }
@@ -295,9 +297,9 @@ fn jitter(base: Duration) -> Duration {
     base.mul_f64(rand::random_range(0.0..0.25))
 }
 
-/// The message with all causes.
-fn describe(error: reqwest::Error) -> String {
-    format!("{:#}", anyhow::Error::new(error))
+/// The message with all causes, but without the URL, because that can contain a key.
+pub fn describe(error: reqwest::Error) -> String {
+    format!("{:#}", anyhow::Error::new(error.without_url()))
 }
 
 #[cfg(test)]

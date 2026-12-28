@@ -8,6 +8,7 @@ import { AlbumPage } from "./pages/add/AlbumPage";
 import { BarcodePage } from "./pages/add/BarcodePage";
 import { ImportPage } from "./pages/add/ImportPage";
 import { ManualPage } from "./pages/add/ManualPage";
+import { PhotoPage } from "./pages/add/PhotoPage";
 import { SearchPage } from "./pages/add/SearchPage";
 import { CollectionItemPage } from "./pages/CollectionItemPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -45,6 +46,7 @@ export function App() {
         <Route path="hinzufuegen">
           <Route index element={<AddPage />} />
           <Route path="barcode" element={<BarcodePage />} />
+          <Route path="foto" element={<PhotoPage />} />
           <Route path="suche" element={<SearchPage />} />
           <Route path="album/:masterId" element={<AlbumPage />} />
           <Route path="manuell" element={<ManualPage />} />

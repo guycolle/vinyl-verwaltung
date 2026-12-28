@@ -36,6 +36,10 @@ async fn demo() {
         })
     });
     app.services.wikipedia.reply("/de", article());
+    app.services.openrouter.reply(
+        "/chat/completions",
+        include_str!("../fixtures/openrouter/recognition.json"),
+    );
 
     let session = app.login(ANNA).await;
     for (id, album) in (1..).zip(ALBUMS) {

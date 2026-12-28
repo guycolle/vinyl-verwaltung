@@ -7,6 +7,7 @@ mod discogs;
 mod images;
 mod lastfm;
 mod musicbrainz;
+mod openrouter;
 #[cfg(test)]
 mod testing;
 mod upstream;
@@ -31,6 +32,12 @@ pub enum SourceError {
     Busy { service: &'static str },
     #[error("{service} rejected the credentials")]
     Unauthorized { service: &'static str },
+    /// Our request is wrong or not allowed, so a repetition does not help.
+    #[error("{service} rejected the request: {reason}")]
+    Rejected {
+        service: &'static str,
+        reason: String,
+    },
     #[error("{service} failed: {reason}")]
     Unavailable {
         service: &'static str,
@@ -149,7 +156,72 @@ pub trait ImageSource: Debug + Send + Sync {
     async fn download(&self, url: &str) -> Result<Vec<u8>>;
 }
 
-/// All services except OpenRouter, which has limits per user.
+/// What a language model read on a photo. Only used as search terms.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Recognition {
+    pub artist: Option<String>,
+    pub title: Option<String>,
+    pub label: Option<String>,
+    pub catalog_number: Option<String>,
+    pub visible_text: Option<String>,
+    /// From 0 to 1.
+    pub confidence: f64,
+}
+
+/// Everything a language model may use for a description.
+#[derive(Debug, Clone, Serialize)]
+pub struct Facts<'a> {
+    pub artist: &'a str,
+    pub title: &'a str,
+    pub year: Option<i64>,
+    pub country: Option<&'a str>,
+    pub label: Option<&'a str>,
+    pub format: Option<&'a str>,
+    pub genres: &'a [String],
+    pub styles: &'a [String],
+    pub tracks: Vec<&'a str>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+pub struct Usage {
+    #[serde(default)]
+    pub prompt_tokens: u32,
+    #[serde(default)]
+    pub completion_tokens: u32,
+}
+
+/// The model answered, but not in the required form.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unusable answer: {0}")]
+pub struct Malformed(pub String);
+
+/// Result of a paid call. It has a price even if the answer is unusable.
+#[derive(Debug)]
+pub struct Completion<T> {
+    pub usage: Usage,
+    pub answer: std::result::Result<T, Malformed>,
+}
+
+impl<T> Completion<T> {
+    fn and_then<U>(
+        self,
+        check: impl FnOnce(T) -> std::result::Result<U, Malformed>,
+    ) -> Completion<U> {
+        Completion {
+            usage: self.usage,
+            answer: self.answer.and_then(check),
+        }
+    }
+}
+
+/// A language model that can read images. Use it through `crate::ai`, which enforces the limit.
+#[async_trait]
+pub trait LanguageModel: Debug + Send + Sync {
+    fn model(&self) -> &str;
+    async fn recognize(&self, jpeg: &[u8]) -> Result<Completion<Recognition>>;
+    async fn describe(&self, facts: &Facts<'_>) -> Result<Completion<String>>;
+}
+
 #[derive(Debug, Clone)]
 pub struct Sources {
     pub discogs: Arc<dyn DiscogsDatabase>,
@@ -157,6 +229,7 @@ pub struct Sources {
     /// In the order in which they are asked.
     pub descriptions: Vec<Arc<dyn DescriptionSource>>,
     pub images: Arc<dyn ImageSource>,
+    pub language_model: Arc<dyn LanguageModel>,
 }
 
 impl Sources {
@@ -176,6 +249,7 @@ impl Sources {
             musicbrainz: Arc::new(musicbrainz::MusicBrainz::new(&http, config)?),
             descriptions,
             images: Arc::new(images::Images::new(&http, config)?),
+            language_model: Arc::new(openrouter::OpenRouter::new(&http, config)?),
         })
     }
 }

@@ -6,11 +6,15 @@ use chrono::Utc;
 use serde::Serialize;
 
 use crate::{
+    ai,
     barcode::Barcode,
     covers,
     error::ApiError,
     images, releases,
-    sources::{Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Source, SourceError},
+    sources::{
+        Description, Facts, Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Source,
+        SourceError,
+    },
     state::App,
     text::{fold, fold_catalog_number},
 };
@@ -248,10 +252,15 @@ async fn load_cover(app: &App, id: i64, details: &ReleaseDetails) -> anyhow::Res
 }
 
 /// Looks for a text about the album. Does nothing if there already is one.
-pub async fn describe(app: &App, release: &releases::Release) -> Result<(), ApiError> {
-    if release.description.is_some() {
+pub async fn describe(
+    app: &App,
+    user_id: i64,
+    release: &releases::Release,
+) -> Result<(), ApiError> {
+    if release.description.is_some() || release.is_manual() {
         return Ok(());
     }
+    let mut may_have_text_later = false;
     for source in &app.sources.descriptions {
         match source.describe(&release.artist, &release.title).await {
             Ok(Some(description)) => {
@@ -259,8 +268,41 @@ pub async fn describe(app: &App, release: &releases::Release) -> Result<(), ApiE
                 return Ok(());
             }
             Ok(None) => {}
-            Err(error) => tracing::warn!(%error, "no description from this source"),
+            Err(error) => {
+                tracing::warn!(%error, "no description from this source");
+                may_have_text_later |= !matches!(error, SourceError::Unauthorized { .. });
+            }
         }
+    }
+    // A written text is better than a generated one, so we rather try again next time.
+    if may_have_text_later {
+        return Ok(());
+    }
+
+    let tracks = releases::tracks(&app.db, release.id).await?;
+    let facts = Facts {
+        artist: &release.artist,
+        title: &release.title,
+        year: release.year,
+        country: release.country.as_deref(),
+        label: release.label.as_deref(),
+        format: release.format.as_deref(),
+        genres: &release.genres.0,
+        styles: &release.styles.0,
+        tracks: tracks.iter().map(|track| track.title.as_str()).collect(),
+    };
+    match ai::describe(app, user_id, &facts).await {
+        Ok(text) => {
+            let description = Description {
+                text,
+                language: "de",
+                url: None,
+            };
+            releases::set_description(&app.db, release.id, "ai", &description).await?;
+        }
+        Err(ApiError::Internal(error)) => return Err(ApiError::Internal(error)),
+        // The release is complete without a description.
+        Err(error) => tracing::info!(%error, "no generated description"),
     }
     Ok(())
 }

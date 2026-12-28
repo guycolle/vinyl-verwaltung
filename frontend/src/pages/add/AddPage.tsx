@@ -1,10 +1,11 @@
-import { Barcode, ChevronRight, PenLine, Search } from "lucide-react";
+import { Barcode, Camera, ChevronRight, PenLine, Search } from "lucide-react";
 import { Link } from "react-router";
 
 import { PageHeader } from "../../ui/PageHeader";
 
 const ways = [
   { to: "barcode", title: "Barcode scannen", text: "Findet die genaue Pressung am schnellsten.", Icon: Barcode },
+  { to: "foto", title: "Cover fotografieren", text: "Eine KI liest Interpret und Titel.", Icon: Camera },
   { to: "suche", title: "Nach Titel suchen", text: "Mit Interpret, Titel oder Katalognummer.", Icon: Search },
   { to: "manuell", title: "Manuell erfassen", text: "Für Platten, die keine Datenbank kennt.", Icon: PenLine },
 ];

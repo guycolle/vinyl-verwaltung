@@ -9,3 +9,6 @@ Object.assign(HTMLDialogElement.prototype, {
     this.open = false;
   },
 });
+
+// Nor addresses for local files.
+Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => undefined });

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE ai_usage SET prompt_tokens = ?, completion_tokens = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "5854e78dd8f7548987f99dd3b25af33715222a3cccf1622f27a802c96e35b941"
+}
