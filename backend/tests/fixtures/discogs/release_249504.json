@@ -1,0 +1,203 @@
+{
+  "id": 249504,
+  "status": "Accepted",
+  "year": 1987,
+  "resource_url": "https://api.discogs.com/releases/249504",
+  "uri": "https://www.discogs.com/Rick-Astley-Never-Gonna-Give-You-Up/release/249504",
+  "artists": [
+    {
+      "name": "Rick Astley",
+      "anv": "",
+      "join": "",
+      "role": "",
+      "tracks": "",
+      "id": 72872,
+      "resource_url": "https://api.discogs.com/artists/72872"
+    }
+  ],
+  "artists_sort": "Rick Astley",
+  "labels": [
+    {
+      "name": "RCA",
+      "catno": "PB 41447",
+      "entity_type": "1",
+      "entity_type_name": "Label",
+      "id": 895,
+      "resource_url": "https://api.discogs.com/labels/895"
+    }
+  ],
+  "series": [],
+  "companies": [
+    {
+      "name": "BMG Records (UK) Ltd.",
+      "catno": "",
+      "entity_type": "13",
+      "entity_type_name": "Phonographic Copyright (p)",
+      "id": 82835,
+      "resource_url": "https://api.discogs.com/labels/82835"
+    }
+  ],
+  "formats": [
+    {
+      "name": "Vinyl",
+      "qty": "1",
+      "descriptions": [
+        "7\"",
+        "45 RPM",
+        "Single"
+      ]
+    }
+  ],
+  "data_quality": "Needs Vote",
+  "community": {
+    "have": 1788,
+    "want": 278,
+    "rating": {
+      "count": 137,
+      "average": 3.59
+    },
+    "data_quality": "Needs Vote",
+    "status": "Accepted"
+  },
+  "format_quantity": 1,
+  "date_added": "2004-04-30T08:10:05-07:00",
+  "date_changed": "2019-08-21T23:30:18-07:00",
+  "num_for_sale": 90,
+  "lowest_price": 0.57,
+  "master_id": 96559,
+  "master_url": "https://api.discogs.com/masters/96559",
+  "title": "Never Gonna Give You Up",
+  "country": "UK",
+  "released": "1987-07-00",
+  "notes": "UK Release has a black label with the text \"Manufactured In England\" printed on it.\n\nSleeve:\n℗ 1987 • BMG Records (UK) Ltd. © 1987 • BMG Records (UK) Ltd.\nDistributed in the UK by BMG Records •  Distribué en Europe par BMG/Ariola • Vertrieb en Europa dürch BMG/Ariola.\n\nCenter labels:\n℗ 1987 Pete Waterman Ltd.\nOriginal Sound Recording made by PWL.\nBMG Records (UK) Ltd. are the exclusive licensees for the world.\n\nDurations do not appear on the release.\n",
+  "released_formatted": "Jul 1987",
+  "identifiers": [
+    {
+      "type": "Barcode",
+      "value": "5012394144777"
+    },
+    {
+      "type": "Label Code",
+      "value": "LC 0316"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447 A2 UTOPIA MS [encircled]",
+      "description": "A side runout etchings, variants 1&3"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447-B.2 UTOPIA MS [encircled]",
+      "description": "B side runout etchings, variant 1&3"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447 A4 UTOPIA MS.",
+      "description": "A side runout etchings, variant 2"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447 B4 UTOPIA MS ♥ RD.",
+      "description": "B side runout etchings, variant 2"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "B",
+      "description": "A&B side runouts, stamped, variant 3"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447 A‡",
+      "description": "A side label"
+    },
+    {
+      "type": "Matrix / Runout",
+      "value": "PB 41447 B‡",
+      "description": "B side label"
+    },
+    {
+      "type": "Price Code",
+      "value": "AC",
+      "description": "D:"
+    },
+    {
+      "type": "Price Code",
+      "value": "RC110",
+      "description": "F:"
+    },
+    {
+      "type": "Price Code",
+      "value": "AA",
+      "description": "UK:"
+    }
+  ],
+  "videos": [],
+  "genres": [
+    "Electronic",
+    "Pop"
+  ],
+  "styles": [
+    "Euro-Disco"
+  ],
+  "tracklist": [
+    {
+      "position": "A",
+      "type_": "track",
+      "title": "Never Gonna Give You Up",
+      "duration": "3:32"
+    },
+    {
+      "position": "B",
+      "type_": "track",
+      "title": "Never Gonna Give You Up (Instrumental)",
+      "duration": "3:30"
+    }
+  ],
+  "extraartists": [
+    {
+      "name": "Me Company",
+      "anv": "Me Co",
+      "join": "",
+      "role": "Design",
+      "tracks": "",
+      "id": 547352,
+      "resource_url": "https://api.discogs.com/artists/547352"
+    }
+  ],
+  "images": [
+    {
+      "type": "primary",
+      "uri": "",
+      "resource_url": "",
+      "uri150": "",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "type": "secondary",
+      "uri": "",
+      "resource_url": "",
+      "uri150": "",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "type": "secondary",
+      "uri": "",
+      "resource_url": "",
+      "uri150": "",
+      "width": 600,
+      "height": 600
+    },
+    {
+      "type": "secondary",
+      "uri": "",
+      "resource_url": "",
+      "uri150": "",
+      "width": 600,
+      "height": 600
+    }
+  ],
+  "thumb": "",
+  "estimated_weight": 60
+}

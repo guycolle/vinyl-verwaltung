@@ -1,0 +1,180 @@
+{
+  "id": 7445961,
+  "status": "Accepted",
+  "year": 2015,
+  "resource_url": "https://api.discogs.com/releases/7445961",
+  "uri": "https://www.discogs.com/release/7445961-Nirvana-Nirvana",
+  "artists": [
+    {
+      "name": "Nirvana",
+      "anv": "",
+      "join": "",
+      "role": "",
+      "tracks": "",
+      "id": 125246,
+      "resource_url": "https://api.discogs.com/artists/125246"
+    }
+  ],
+  "artists_sort": "Nirvana",
+  "labels": [
+    {
+      "name": "DGC",
+      "catno": "0602547378781",
+      "entity_type": "1",
+      "entity_type_name": "Label",
+      "id": 1859,
+      "resource_url": ""
+    },
+    {
+      "name": "Sub Pop",
+      "catno": "0602547378781",
+      "entity_type": "1",
+      "entity_type_name": "Label",
+      "id": 1594,
+      "resource_url": ""
+    }
+  ],
+  "series": [],
+  "companies": [],
+  "formats": [
+    {
+      "name": "Vinyl",
+      "qty": "1",
+      "text": "180 Gram",
+      "descriptions": [
+        "LP",
+        "Compilation",
+        "Reissue"
+      ]
+    }
+  ],
+  "data_quality": "Correct",
+  "format_quantity": 1,
+  "master_id": 42476,
+  "master_url": "https://api.discogs.com/masters/42476",
+  "title": "Nirvana",
+  "country": "Europe",
+  "released": "2015-08-28",
+  "released_formatted": "28 Aug 2015",
+  "identifiers": [
+    {
+      "type": "Barcode",
+      "value": "6 02547 37878 1",
+      "description": "Text"
+    },
+    {
+      "type": "Barcode",
+      "value": "602547378781",
+      "description": "Scanned"
+    },
+    {
+      "type": "Rights Society",
+      "value": "BIEM/SDRM"
+    }
+  ],
+  "genres": [
+    "Rock"
+  ],
+  "styles": [
+    "Grunge",
+    "Alternative Rock"
+  ],
+  "tracklist": [
+    {
+      "position": "A1",
+      "type_": "track",
+      "title": "You Know You're Right",
+      "duration": "3:38"
+    },
+    {
+      "position": "A2",
+      "type_": "track",
+      "title": "About A Girl",
+      "duration": "2:49"
+    },
+    {
+      "position": "A3",
+      "type_": "track",
+      "title": "Been A Son",
+      "duration": "1:55"
+    },
+    {
+      "position": "A4",
+      "type_": "track",
+      "title": "Sliver",
+      "duration": "2:14"
+    },
+    {
+      "position": "A5",
+      "type_": "track",
+      "title": "Smells Like Teen Spirit",
+      "duration": "5:01"
+    },
+    {
+      "position": "A6",
+      "type_": "track",
+      "title": "Come As You Are",
+      "duration": "3:39"
+    },
+    {
+      "position": "A7",
+      "type_": "track",
+      "title": "Lithium",
+      "duration": "4:17"
+    },
+    {
+      "position": "B1",
+      "type_": "track",
+      "title": "In Bloom",
+      "duration": "4:15"
+    },
+    {
+      "position": "B2",
+      "type_": "track",
+      "title": "Heart-Shaped Box",
+      "duration": "4:41"
+    },
+    {
+      "position": "B3",
+      "type_": "track",
+      "title": "Pennyroyal Tea",
+      "duration": "3:38"
+    },
+    {
+      "position": "B4",
+      "type_": "track",
+      "title": "Rape Me",
+      "duration": "2:50"
+    },
+    {
+      "position": "B5",
+      "type_": "track",
+      "title": "Dumb",
+      "duration": "2:32"
+    },
+    {
+      "position": "B6",
+      "type_": "track",
+      "title": "All Apologies",
+      "duration": "3:50"
+    },
+    {
+      "position": "B7",
+      "type_": "track",
+      "title": "The Man Who Sold The World",
+      "duration": "4:21"
+    }
+  ],
+  "extraartists": [],
+  "images": [
+    {
+      "type": "primary",
+      "uri": "https://img.discogs.com/-uapQ89XnDAx5DYVWer-KlVCnGY=/fit-in/600x595/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "resource_url": "https://img.discogs.com/-uapQ89XnDAx5DYVWer-KlVCnGY=/fit-in/600x595/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "uri150": "https://img.discogs.com/XuUWiWnF-UtoILFAjxVmLTrbgPI=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "width": 600,
+      "height": 595
+    }
+  ],
+  "thumb": "https://img.discogs.com/XuUWiWnF-UtoILFAjxVmLTrbgPI=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg"
+}

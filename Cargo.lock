@@ -3754,6 +3754,7 @@ name = "vinyl-verwaltung"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "base64 0.23.1",
  "chrono",
@@ -3782,6 +3783,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ts-rs",
+ "unicode-normalization",
  "url",
  "uuid",
 ]

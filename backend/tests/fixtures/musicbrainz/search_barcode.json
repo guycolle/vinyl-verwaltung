@@ -1,0 +1,151 @@
+{
+  "created": "2026-12-28T12:00:00.000Z",
+  "count": 2,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "1b8a5f3e-0a59-4c1a-9d5c-8f0f9c2f4d11",
+      "score": 100,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "artist-credit-id": "8d24c5da-ac9d-3a77-866b-91c7e2177ede",
+      "count": 1,
+      "title": "Dummy",
+      "status": "Official",
+      "text-representation": {
+        "language": "eng",
+        "script": "Latn"
+      },
+      "artist-credit": [
+        {
+          "name": "Portishead",
+          "joinphrase": " & ",
+          "artist": {
+            "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+            "name": "Portishead",
+            "sort-name": "Portishead"
+          }
+        },
+        {
+          "artist": {
+            "id": "2b542c4a-694a-49b9-b475-9f55f99436a1",
+            "name": "Guest",
+            "sort-name": "Guest"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "48140466-cff6-3222-bd55-63c27e43190d",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Dummy",
+        "primary-type": "Album"
+      },
+      "date": "1994-08-22",
+      "country": "GB",
+      "release-events": [
+        {
+          "date": "1994-08-22",
+          "area": {
+            "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
+            "name": "Europe",
+            "sort-name": "Europe",
+            "iso-3166-1-codes": [
+              "GB"
+            ]
+          }
+        }
+      ],
+      "barcode": "042282852229",
+      "label-info": [
+        {
+          "catalog-number": "828 522-2",
+          "label": {
+            "id": "eb5ea3a1-8a6b-4dd7-a9d7-9b0b2f3c5f4b",
+            "name": "Go! Beat"
+          }
+        }
+      ],
+      "track-count": 11,
+      "media": [
+        {
+          "id": "47ceaa3e-405c-4f9b-8999-5e4f7fd2134b",
+          "format": "CD",
+          "disc-count": 0,
+          "track-count": 11
+        }
+      ]
+    },
+    {
+      "id": "76df3287-6cda-33eb-8e9a-044b5e15ffdd",
+      "score": 96,
+      "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+      "artist-credit-id": "8d24c5da-ac9d-3a77-866b-91c7e2177ede",
+      "count": 1,
+      "title": "Dummy",
+      "status": "Official",
+      "text-representation": {
+        "language": "eng",
+        "script": "Latn"
+      },
+      "artist-credit": [
+        {
+          "name": "Portishead",
+          "joinphrase": " & ",
+          "artist": {
+            "id": "8f6bd1e4-fbe1-4f50-aa9b-94c450ec0f11",
+            "name": "Portishead",
+            "sort-name": "Portishead"
+          }
+        },
+        {
+          "artist": {
+            "id": "2b542c4a-694a-49b9-b475-9f55f99436a1",
+            "name": "Guest",
+            "sort-name": "Guest"
+          }
+        }
+      ],
+      "release-group": {
+        "id": "48140466-cff6-3222-bd55-63c27e43190d",
+        "type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+        "title": "Dummy",
+        "primary-type": "Album"
+      },
+      "date": "2014-12-01",
+      "country": "XE",
+      "release-events": [
+        {
+          "date": "2014-12-01",
+          "area": {
+            "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
+            "name": "Europe",
+            "sort-name": "Europe",
+            "iso-3166-1-codes": [
+              "XE"
+            ]
+          }
+        }
+      ],
+      "barcode": "602547378781",
+      "label-info": [
+        {
+          "catalog-number": "828 522-1",
+          "label": {
+            "id": "eb5ea3a1-8a6b-4dd7-a9d7-9b0b2f3c5f4b",
+            "name": "Go! Beat"
+          }
+        }
+      ],
+      "track-count": 11,
+      "media": [
+        {
+          "id": "47ceaa3e-405c-4f9b-8999-5e4f7fd2134b",
+          "format": "12\" Vinyl",
+          "disc-count": 0,
+          "track-count": 11
+        }
+      ]
+    }
+  ]
+}

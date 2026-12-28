@@ -1,0 +1,58 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 101,
+        "ns": 0,
+        "title": "Nirvana (US-amerikanische Band)",
+        "index": 2,
+        "extract": "Nirvana war eine US-amerikanische Rockband, die 1987 gegründet wurde. Mit dem Album Nevermind wurde sie weltweit bekannt.",
+        "contentmodel": "wikitext",
+        "pagelanguage": "de",
+        "pagelanguagehtmlcode": "de",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-01T00:00:00Z",
+        "lastrevid": 1,
+        "length": 1000,
+        "fullurl": "https://de.wikipedia.org/wiki/Nirvana_(US-amerikanische_Band)",
+        "editurl": "https://de.wikipedia.org/w/index.php?title=X&action=edit",
+        "canonicalurl": "https://de.wikipedia.org/wiki/Nirvana_(US-amerikanische_Band)"
+      },
+      {
+        "pageid": 202,
+        "ns": 0,
+        "title": "Nevermind",
+        "index": 1,
+        "extract": "Nevermind ist das zweite Studioalbum der US-amerikanischen Rockband Nirvana. Es erschien am 24. September 1991 bei DGC Records.\n\n\nDas Album enthält die Single Smells Like Teen Spirit.",
+        "contentmodel": "wikitext",
+        "pagelanguage": "de",
+        "pagelanguagehtmlcode": "de",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-01T00:00:00Z",
+        "lastrevid": 1,
+        "length": 1000,
+        "fullurl": "https://de.wikipedia.org/wiki/Nevermind",
+        "editurl": "https://de.wikipedia.org/w/index.php?title=X&action=edit",
+        "canonicalurl": "https://de.wikipedia.org/wiki/Nevermind"
+      },
+      {
+        "pageid": 303,
+        "ns": 0,
+        "title": "Smells Like Teen Spirit",
+        "index": 3,
+        "extract": "Smells Like Teen Spirit ist ein Lied der Rockband Nirvana. Es erschien 1991 als erste Single des Albums Nevermind.",
+        "contentmodel": "wikitext",
+        "pagelanguage": "de",
+        "pagelanguagehtmlcode": "de",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-12-01T00:00:00Z",
+        "lastrevid": 1,
+        "length": 1000,
+        "fullurl": "https://de.wikipedia.org/wiki/Smells_Like_Teen_Spirit",
+        "editurl": "https://de.wikipedia.org/w/index.php?title=X&action=edit",
+        "canonicalurl": "https://de.wikipedia.org/wiki/Smells_Like_Teen_Spirit"
+      }
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "per_page": 100,
+    "items": 5,
+    "urls": {}
+  },
+  "versions": [
+    {
+      "id": 1156083,
+      "label": "Geffen Records",
+      "country": "Europe",
+      "title": "Nirvana",
+      "major_formats": [
+        "Vinyl"
+      ],
+      "format": "LP, Compilation, Remastered",
+      "catno": "493 523-1",
+      "released": "2002",
+      "status": "Accepted",
+      "resource_url": "https://api.discogs.com/releases/1156083",
+      "thumb": "https://img.discogs.com/bA9deyQaYUAbUVy5aW58I-dj2sM=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-1156083-1390361702-5544.jpeg.jpg",
+      "stats": {
+        "community": {
+          "in_wantlist": 771,
+          "in_collection": 926
+        }
+      }
+    },
+    {
+      "id": 7445961,
+      "label": "DGC",
+      "country": "Europe",
+      "title": "Nirvana",
+      "major_formats": [
+        "Vinyl"
+      ],
+      "format": "LP, Compilation, Reissue, 180 Gram",
+      "catno": "0602547378781",
+      "released": "2015",
+      "status": "Accepted",
+      "resource_url": "https://api.discogs.com/releases/7445961",
+      "thumb": "https://img.discogs.com/XuUWiWnF-UtoILFAjxVmLTrbgPI=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "stats": {
+        "community": {
+          "in_wantlist": 658,
+          "in_collection": 5752
+        }
+      }
+    },
+    {
+      "id": 7802791,
+      "label": "Geffen Records",
+      "country": "US",
+      "title": "Nirvana",
+      "major_formats": [
+        "Vinyl"
+      ],
+      "format": "LP, Compilation, 150g",
+      "catno": "B0023396-01",
+      "released": "2015",
+      "status": "Accepted",
+      "resource_url": "https://api.discogs.com/releases/7802791",
+      "thumb": "https://img.discogs.com/cwyb5KR-pwCzC2RNcLfxHDCgBaM=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7802791-1449280265-2027.jpeg.jpg",
+      "stats": {
+        "community": {
+          "in_wantlist": 291,
+          "in_collection": 2424
+        }
+      }
+    },
+    {
+      "id": 7807206,
+      "label": "Geffen Records",
+      "country": "US",
+      "title": "Nirvana",
+      "major_formats": [
+        "Vinyl"
+      ],
+      "format": "LP, 45 RPM, Compilation, Deluxe Edition, Reissue, 200g",
+      "catno": "B0023022-01",
+      "released": "2015",
+      "status": "Accepted",
+      "resource_url": "https://api.discogs.com/releases/7807206",
+      "thumb": "https://img.discogs.com/_dijs6H97nDbp4nVGEhzZjPpNDE=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7807206-1484383305-2234.jpeg.jpg",
+      "stats": {
+        "community": {
+          "in_wantlist": 502,
+          "in_collection": 2143
+        }
+      }
+    },
+    {
+      "id": 7710040,
+      "label": "Geffen Records",
+      "country": "Europe",
+      "title": "Nirvana",
+      "major_formats": [
+        "Vinyl"
+      ],
+      "format": "LP, 45 RPM, Compilation, Deluxe Edition, Reissue, Gatefold Sleeve",
+      "catno": "0602547289483",
+      "released": "2015",
+      "status": "Accepted",
+      "resource_url": "https://api.discogs.com/releases/7710040",
+      "thumb": "https://img.discogs.com/SJTKyP--vRsJdc8g8HdXZEw-OHw=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7710040-1449128792-7981.jpeg.jpg",
+      "stats": {
+        "community": {
+          "in_wantlist": 339,
+          "in_collection": 1393
+        }
+      }
+    }
+  ]
+}

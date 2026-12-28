@@ -2,7 +2,7 @@
 //!
 //! Every problem is collected before reporting, so the operator can fix all of them in one go.
 
-use std::{fmt, net::IpAddr, path::PathBuf};
+use std::{fmt, net::IpAddr, path::PathBuf, time::Duration};
 
 use chrono_tz::Tz;
 use secrecy::SecretString;
@@ -29,19 +29,47 @@ pub struct Config {
     pub ai_daily_limit: u32,
     pub data_dir: PathBuf,
     pub time_zone: Tz,
+    /// E-mail address or URL for the operators of MusicBrainz and Wikipedia.
+    pub api_contact: Option<String>,
     pub endpoints: Endpoints,
 }
 
-/// Base URLs of the external services. Not configurable, only tests replace them.
+/// Addresses of the external services. Not configurable, only tests replace them.
 #[derive(Debug, Clone)]
 pub struct Endpoints {
     pub entra: String,
+    pub discogs: String,
+    pub musicbrainz: String,
+    pub cover_art: String,
+    pub lastfm: String,
+    /// `{lang}` stands for the language of the edition.
+    pub wikipedia: String,
+    pub openrouter: String,
+    /// Covers are downloaded from these hosts only. A leading dot includes all subdomains.
+    pub image_hosts: Vec<String>,
+    /// Pause before the first retry. Doubles with every further one.
+    pub backoff: Duration,
 }
 
 impl Default for Endpoints {
     fn default() -> Self {
         Self {
             entra: "https://login.microsoftonline.com".to_owned(),
+            discogs: "https://api.discogs.com".to_owned(),
+            musicbrainz: "https://musicbrainz.org/ws/2".to_owned(),
+            cover_art: "https://coverartarchive.org".to_owned(),
+            lastfm: "https://ws.audioscrobbler.com/2.0".to_owned(),
+            wikipedia: "https://{lang}.wikipedia.org/w/api.php".to_owned(),
+            openrouter: "https://openrouter.ai/api/v1".to_owned(),
+            image_hosts: [
+                ".discogs.com",
+                "coverartarchive.org",
+                "archive.org",
+                ".archive.org",
+            ]
+            .map(str::to_owned)
+            .to_vec(),
+            backoff: Duration::from_secs(1),
         }
     }
 }
@@ -137,6 +165,7 @@ impl Config {
                 .map_err(|_| format!("must be a whole number of 0 or more, but is '{value}'"))
         });
         let data_dir = reader.optional("DATA_DIR", |value| Ok(PathBuf::from(value)));
+        let api_contact = reader.optional("API_CONTACT", parse_contact);
         let time_zone = reader.optional("TZ", |value| {
             value
                 .parse()
@@ -181,6 +210,7 @@ impl Config {
                 ai_daily_limit: ai_daily_limit.unwrap_or(DEFAULT_AI_DAILY_LIMIT),
                 data_dir: data_dir.unwrap_or_else(|| PathBuf::from(DEFAULT_DATA_DIR)),
                 time_zone: time_zone.unwrap_or(DEFAULT_TIME_ZONE),
+                api_contact,
                 endpoints: Endpoints::default(),
             }),
             _ => Err(ConfigError {
@@ -234,6 +264,18 @@ fn parse_session_secret(value: &str) -> Result<SecretString, String> {
         ));
     }
     parse_secret(value)
+}
+
+/// Becomes part of an HTTP header.
+fn parse_contact(value: &str) -> Result<String, String> {
+    if value
+        .chars()
+        .all(|c| c.is_ascii_graphic() && !"()".contains(c))
+    {
+        Ok(value.to_owned())
+    } else {
+        Err("must be an e-mail address or URL without spaces and special characters".to_owned())
+    }
 }
 
 fn parse_guid(value: &str) -> Result<Uuid, String> {
@@ -298,6 +340,15 @@ mod tests {
         let mut vars = valid();
         vars.insert(name, value);
         load(&vars).unwrap_err().problems
+    }
+
+    #[test]
+    fn rejects_a_contact_that_would_break_the_header() {
+        assert_eq!(
+            problems_with("API_CONTACT", "a@example.com\r\nX: y").len(),
+            1
+        );
+        assert_eq!(problems_with("API_CONTACT", "Anna Muster").len(), 1);
     }
 
     #[test]

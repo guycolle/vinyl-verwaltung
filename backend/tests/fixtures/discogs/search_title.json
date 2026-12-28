@@ -1,0 +1,383 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "per_page": 100,
+    "items": 6,
+    "urls": {}
+  },
+  "results": [
+    {
+      "country": "Europe",
+      "year": "2015",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Compilation",
+        "Reissue"
+      ],
+      "label": [
+        "DGC",
+        "Sub Pop",
+        "Geffen Records",
+        "Geffen Records"
+      ],
+      "type": "release",
+      "genre": [
+        "Rock"
+      ],
+      "style": [
+        "Grunge",
+        "Alternative Rock"
+      ],
+      "id": 7445961,
+      "barcode": [
+        "6 02547 37878 1",
+        "602547378781",
+        "BIEM/SDRM",
+        "BF93390-01 A1 602547378781-A CB",
+        "BF93390-01 B1 602547378781-B CB"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 42476,
+      "master_url": "https://api.discogs.com/masters/42476",
+      "uri": "/Nirvana-Nirvana/release/7445961",
+      "catno": "0602547378781",
+      "title": "Nirvana - Nirvana",
+      "thumb": "https://img.discogs.com/XuUWiWnF-UtoILFAjxVmLTrbgPI=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/-uapQ89XnDAx5DYVWer-KlVCnGY=/fit-in/600x595/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/7445961",
+      "community": {
+        "want": 658,
+        "have": 5752
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "text": "180 Gram",
+          "descriptions": [
+            "LP",
+            "Compilation",
+            "Reissue"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "Europe",
+      "year": "2002",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Compilation",
+        "Remastered"
+      ],
+      "label": [
+        "Geffen Records",
+        "Sub Pop",
+        "Geffen Records",
+        "Sub Pop",
+        "Geffen Records",
+        "Geffen Records",
+        "UMG Recordings, Inc.",
+        "Robert Lang Studios",
+        "Sub Pop Records",
+        "Sub Pop Records",
+        "Gateway Mastering",
+        "The End Of Music",
+        "MJ Twelve Music",
+        "Murky Slough Music",
+        "EMI Virgin Songs, Inc.",
+        "Tintoretto Music",
+        "Screen Gems-EMI",
+        "Chrysalis Songs",
+        "Folkways Music Publishers, Inc.",
+        "Fox Music",
+        "Optimal Media Production",
+        "Optimal Media Production"
+      ],
+      "type": "release",
+      "genre": [
+        "Rock"
+      ],
+      "style": [
+        "Grunge",
+        "Acoustic"
+      ],
+      "id": 1156083,
+      "barcode": [
+        "6 06949 35231 8",
+        "B274074-01 A1 HL",
+        "B274074-01 B1 HI",
+        "B274074-02 C1 MK",
+        "B274074-02 D1 HL",
+        "LC07266",
+        "LC06406",
+        "BMI"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 42476,
+      "master_url": "https://api.discogs.com/masters/42476",
+      "uri": "/Nirvana-Nirvana/release/1156083",
+      "catno": "493 523-1",
+      "title": "Nirvana - Nirvana",
+      "thumb": "https://img.discogs.com/bA9deyQaYUAbUVy5aW58I-dj2sM=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-1156083-1390361702-5544.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/erTkYGMKl7HTF6qgbmQaG8BKETk=/fit-in/600x596/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-1156083-1390361702-5544.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/1156083",
+      "community": {
+        "want": 771,
+        "have": 926
+      },
+      "format_quantity": 2,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "2",
+          "descriptions": [
+            "LP",
+            "Compilation",
+            "Remastered"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "US",
+      "year": "2015",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Compilation"
+      ],
+      "label": [
+        "Geffen Records",
+        "Sub Pop",
+        "UMe",
+        "Geffen Records",
+        "Geffen Records",
+        "Universal Music Distribution"
+      ],
+      "type": "release",
+      "genre": [
+        "Rock"
+      ],
+      "style": [
+        "Grunge"
+      ],
+      "id": 7802791,
+      "barcode": [
+        "602547378781"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 42476,
+      "master_url": "https://api.discogs.com/masters/42476",
+      "uri": "/Nirvana-Nirvana/release/7802791",
+      "catno": "B0023396-01",
+      "title": "Nirvana - Nirvana",
+      "thumb": "https://img.discogs.com/cwyb5KR-pwCzC2RNcLfxHDCgBaM=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7802791-1449280265-2027.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/oRre-WJwSkkBdHduHdMRRMiVnd4=/fit-in/600x598/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7802791-1449280265-2027.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/7802791",
+      "community": {
+        "want": 291,
+        "have": 2424
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "text": "150g",
+          "descriptions": [
+            "LP",
+            "Compilation"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "US",
+      "year": "1964",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Album",
+        "Stereo"
+      ],
+      "label": [
+        "Atlantic",
+        "Herbie Mann",
+        "E. B. Marks",
+        "Chappell",
+        "Bourne",
+        "Pickwick"
+      ],
+      "type": "release",
+      "genre": [
+        "Jazz"
+      ],
+      "style": [],
+      "id": 2072692,
+      "barcode": [
+        "ST-A-64605",
+        "STA-64605-B",
+        "ST-A-64606",
+        "STA-64606-B",
+        "W",
+        "AT"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 256996,
+      "master_url": "https://api.discogs.com/masters/256996",
+      "uri": "/Herbie-Mann-The-Bill-Evans-Trio-Nirvana/release/2072692",
+      "catno": "SD 1426",
+      "title": "Herbie Mann & The Bill Evans Trio - Nirvana",
+      "thumb": "https://img.discogs.com/nFZgWGku_2CreMzzUd9qdgOiIGk=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-2072692-1443250831-2880.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/QL1vkGtK_iX4qkLastdSL002aYA=/fit-in/600x600/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-2072692-1443250831-2880.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/2072692",
+      "community": {
+        "want": 175,
+        "have": 344
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "descriptions": [
+            "LP",
+            "Album",
+            "Stereo"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "Germany",
+      "year": "1976",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Album",
+        "Reissue"
+      ],
+      "label": [
+        "Atlantic",
+        "That's JAZZ",
+        "Atlantic Recording Corporation",
+        "WEA Musik GmbH",
+        "Atlantic Recording Corporation",
+        "WEA Musik GmbH",
+        "Tonstudio Pfanz"
+      ],
+      "type": "release",
+      "genre": [
+        "Jazz"
+      ],
+      "style": [
+        "Contemporary Jazz"
+      ],
+      "id": 1189243,
+      "barcode": [
+        "GEMA",
+        "LC 0121",
+        "STA 64 605",
+        "STA 64 606",
+        "WEA ST-A-64605-A''' PF SAL  Manufactured In Germany",
+        "WEA ST-A-64606-E AT  Manufactured In Germany",
+        "Ⓤ"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 256996,
+      "master_url": "https://api.discogs.com/masters/256996",
+      "uri": "/Herbie-Mann-Bill-Evans-Nirvana/release/1189243",
+      "catno": "ATL 50 238",
+      "title": "Herbie Mann & Bill Evans - Nirvana",
+      "thumb": "https://img.discogs.com/zX9J9Tnkkl6vvvq_lIVt3NOH0DY=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-1189243-1281714758.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/9m8OqafZadiN012-DXDh1_uC52k=/fit-in/500x489/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-1189243-1281714758.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/1189243",
+      "community": {
+        "want": 60,
+        "have": 218
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "descriptions": [
+            "LP",
+            "Album",
+            "Reissue"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "Spain",
+      "year": "1999",
+      "format": [
+        "Vinyl",
+        "12\""
+      ],
+      "label": [
+        "Bit Music"
+      ],
+      "type": "release",
+      "genre": [
+        "Electronic"
+      ],
+      "style": [
+        "Makina"
+      ],
+      "id": 404630,
+      "barcode": [
+        "B/51.254/99",
+        "SGAE",
+        "8423646714865"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 0,
+      "master_url": null,
+      "uri": "/Black-Bird-2-By-Gh%C3%B6nsso-Tazz-Nirvana/release/404630",
+      "catno": "71-486",
+      "title": "Black Bird (2) By Ghönsso* & Tazz (4) - Nirvana",
+      "thumb": "https://img.discogs.com/TRLijoi_kISIUjn6cnhquRwI4f0=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-404630-1109410634.jpg.jpg",
+      "cover_image": "https://img.discogs.com/vM5pvCuy1lC5w2nwEFCSWz6HC6g=/fit-in/512x384/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-404630-1109410634.jpg.jpg",
+      "resource_url": "https://api.discogs.com/releases/404630",
+      "community": {
+        "want": 66,
+        "have": 111
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "descriptions": [
+            "12\""
+          ]
+        }
+      ]
+    }
+  ]
+}

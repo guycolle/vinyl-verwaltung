@@ -1,0 +1,128 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 1,
+    "per_page": 100,
+    "items": 2,
+    "urls": {}
+  },
+  "results": [
+    {
+      "country": "Europe",
+      "year": "2015",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Compilation",
+        "Reissue"
+      ],
+      "label": [
+        "DGC",
+        "Sub Pop",
+        "Geffen Records",
+        "Geffen Records"
+      ],
+      "type": "release",
+      "genre": [
+        "Rock"
+      ],
+      "style": [
+        "Grunge",
+        "Alternative Rock"
+      ],
+      "id": 7445961,
+      "barcode": [
+        "6 02547 37878 1",
+        "602547378781",
+        "BIEM/SDRM",
+        "BF93390-01 A1 602547378781-A CB",
+        "BF93390-01 B1 602547378781-B CB"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 42476,
+      "master_url": "https://api.discogs.com/masters/42476",
+      "uri": "/Nirvana-Nirvana/release/7445961",
+      "catno": "0602547378781",
+      "title": "Nirvana - Nirvana",
+      "thumb": "https://img.discogs.com/XuUWiWnF-UtoILFAjxVmLTrbgPI=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/-uapQ89XnDAx5DYVWer-KlVCnGY=/fit-in/600x595/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7445961-1572274823-6989.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/7445961",
+      "community": {
+        "want": 658,
+        "have": 5752
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "text": "180 Gram",
+          "descriptions": [
+            "LP",
+            "Compilation",
+            "Reissue"
+          ]
+        }
+      ]
+    },
+    {
+      "country": "US",
+      "year": "2015",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Compilation"
+      ],
+      "label": [
+        "Geffen Records",
+        "Sub Pop",
+        "UMe",
+        "Geffen Records",
+        "Geffen Records",
+        "Universal Music Distribution"
+      ],
+      "type": "release",
+      "genre": [
+        "Rock"
+      ],
+      "style": [
+        "Grunge"
+      ],
+      "id": 7802791,
+      "barcode": [
+        "602547378781"
+      ],
+      "user_data": {
+        "in_wantlist": false,
+        "in_collection": false
+      },
+      "master_id": 42476,
+      "master_url": "https://api.discogs.com/masters/42476",
+      "uri": "/Nirvana-Nirvana/release/7802791",
+      "catno": "B0023396-01",
+      "title": "Nirvana - Nirvana",
+      "thumb": "https://img.discogs.com/cwyb5KR-pwCzC2RNcLfxHDCgBaM=/fit-in/150x150/filters:strip_icc():format(jpeg):mode_rgb():quality(40)/discogs-images/R-7802791-1449280265-2027.jpeg.jpg",
+      "cover_image": "https://img.discogs.com/oRre-WJwSkkBdHduHdMRRMiVnd4=/fit-in/600x598/filters:strip_icc():format(jpeg):mode_rgb():quality(90)/discogs-images/R-7802791-1449280265-2027.jpeg.jpg",
+      "resource_url": "https://api.discogs.com/releases/7802791",
+      "community": {
+        "want": 291,
+        "have": 2424
+      },
+      "format_quantity": 1,
+      "formats": [
+        {
+          "name": "Vinyl",
+          "qty": "1",
+          "text": "150g",
+          "descriptions": [
+            "LP",
+            "Compilation"
+          ]
+        }
+      ]
+    }
+  ]
+}
