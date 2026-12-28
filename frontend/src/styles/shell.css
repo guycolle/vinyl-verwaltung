@@ -11,6 +11,20 @@
   padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4) var(--space-6);
 }
 
+.shell-account {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.35rem -0.5rem 0 var(--space-3);
+  border-radius: 50%;
+}
+
+.shell-account:hover {
+  background: var(--sunken);
+}
+
 .shell-nav {
   position: sticky;
   bottom: 0;

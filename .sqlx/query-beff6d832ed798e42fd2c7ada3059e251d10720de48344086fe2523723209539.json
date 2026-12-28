@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        INSERT INTO users (entra_oid, email, display_name)\n        VALUES (?, ?, ?)\n        ON CONFLICT (entra_oid) DO UPDATE\n        SET email = excluded.email, display_name = excluded.display_name\n        RETURNING id AS \"id!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "users",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "beff6d832ed798e42fd2c7ada3059e251d10720de48344086fe2523723209539"
+}

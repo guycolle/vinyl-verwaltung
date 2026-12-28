@@ -4,25 +4,26 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+backend() {
+    cargo fmt --check
+    scripts/sqlx.sh check
+    cargo clippy --all-targets --locked -- -D warnings
+    # Also writes the TypeScript types of the API.
+    cargo test --locked
+}
+
 frontend() {
-    cd frontend
     npm run lint
     npm test
     npm run build
 }
 
-backend() {
-    cargo fmt --check
-    cargo clippy --all-targets --locked -- -D warnings
-    cargo test --locked
-}
-
 case "${1:-all}" in
-    frontend) (frontend) ;;
-    backend) (backend) ;;
+    backend) backend ;;
+    frontend) (cd frontend && frontend) ;;
     all)
-        (frontend)
-        (backend)
+        backend
+        (cd frontend && frontend)
         ;;
     *)
         echo "usage: $0 [backend|frontend]" >&2

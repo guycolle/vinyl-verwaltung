@@ -1,11 +1,10 @@
-use std::{net::Ipv4Addr, process::ExitCode, sync::Arc};
+use std::{net::Ipv4Addr, process::ExitCode};
 
 use anyhow::Context;
 use tokio::net::TcpListener;
 use vinyl_verwaltung::{
     config::Config,
-    data_dir::DataDir,
-    db, healthcheck,
+    healthcheck,
     http::{self, PORT},
     state::App,
     telemetry,
@@ -50,27 +49,21 @@ async fn serve_or_report() -> ExitCode {
 }
 
 async fn serve(config: Config) -> anyhow::Result<()> {
-    let data_dir = DataDir::prepare(&config.data_dir).await?;
-    let db = db::open(data_dir.root()).await?;
+    let app = App::start(config).await?;
+    let router = http::router(app.clone()).await?;
     let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, PORT))
         .await
         .with_context(|| format!("cannot listen on port {PORT}"))?;
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         port = PORT,
-        app_url = %config.app_url,
+        app_url = %app.config.app_url,
         "started"
     );
-
-    let router = http::router(Arc::new(App {
-        config,
-        data_dir,
-        db: db.clone(),
-    }));
     http::serve(listener, router).await?;
 
     // Writes the WAL back into the main database file.
-    db.close().await;
+    app.db.close().await;
     tracing::info!("stopped");
     Ok(())
 }

@@ -1,0 +1,4 @@
+[env]
+# `cargo test` writes the TypeScript types of the API here, see backend/src/http/api.rs.
+TS_RS_EXPORT_DIR = { value = "frontend/src/api/generated", relative = true }
+TS_RS_LARGE_INT = "number"

@@ -4,7 +4,12 @@ use std::sync::Arc;
 
 use sqlx::SqlitePool;
 
-use crate::{config::Config, data_dir::DataDir};
+use crate::{
+    auth::{OidcClient, RequestLimits},
+    config::Config,
+    data_dir::DataDir,
+    db,
+};
 
 pub type AppState = Arc<App>;
 
@@ -13,4 +18,21 @@ pub struct App {
     pub config: Config,
     pub data_dir: DataDir,
     pub db: SqlitePool,
+    pub oidc: OidcClient,
+    pub limits: RequestLimits,
+}
+
+impl App {
+    /// Prepares the data directory, opens the database and sets up all clients.
+    pub async fn start(config: Config) -> anyhow::Result<AppState> {
+        let data_dir = DataDir::prepare(&config.data_dir).await?;
+        let db = db::open(data_dir.root()).await?;
+        Ok(Arc::new(Self {
+            oidc: OidcClient::new(&config)?,
+            limits: RequestLimits::default(),
+            config,
+            data_dir,
+            db,
+        }))
+    }
 }

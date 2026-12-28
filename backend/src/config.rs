@@ -29,6 +29,21 @@ pub struct Config {
     pub ai_daily_limit: u32,
     pub data_dir: PathBuf,
     pub time_zone: Tz,
+    pub endpoints: Endpoints,
+}
+
+/// Base URLs of the external services. Not configurable, only tests replace them.
+#[derive(Debug, Clone)]
+pub struct Endpoints {
+    pub entra: String,
+}
+
+impl Default for Endpoints {
+    fn default() -> Self {
+        Self {
+            entra: "https://login.microsoftonline.com".to_owned(),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -166,6 +181,7 @@ impl Config {
                 ai_daily_limit: ai_daily_limit.unwrap_or(DEFAULT_AI_DAILY_LIMIT),
                 data_dir: data_dir.unwrap_or_else(|| PathBuf::from(DEFAULT_DATA_DIR)),
                 time_zone: time_zone.unwrap_or(DEFAULT_TIME_ZONE),
+                endpoints: Endpoints::default(),
             }),
             _ => Err(ConfigError {
                 problems: reader.problems,

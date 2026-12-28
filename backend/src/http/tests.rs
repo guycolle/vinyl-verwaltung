@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 
 use axum::{
     Router,
@@ -11,7 +11,10 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 
 use super::router_with_frontend;
-use crate::{config::Config, data_dir::DataDir, db, state::App, state::AppState};
+use crate::{
+    config::Config,
+    state::{App, AppState},
+};
 
 /// Stands in for the frontend build, so the tests do not depend on it.
 #[derive(Embed)]
@@ -30,16 +33,13 @@ async fn app(app_url: &str) -> (TempDir, AppState, Router) {
         ("OPENROUTER_MODEL", "vendor/model"),
         ("DISCOGS_TOKEN", "token"),
     ]);
-    let config = Config::from_lookup(|name| vars.get(name).map(|v| (*v).to_owned())).unwrap();
     let temp = tempfile::tempdir().unwrap();
-    let data_dir = DataDir::prepare(temp.path()).await.unwrap();
-    let db = db::open(data_dir.root()).await.unwrap();
-    let state = Arc::new(App {
-        config,
-        data_dir,
-        db,
-    });
-    let router = router_with_frontend::<TestFrontend>(state.clone());
+    let mut config = Config::from_lookup(|name| vars.get(name).map(|v| (*v).to_owned())).unwrap();
+    config.data_dir = temp.path().to_owned();
+    let state = App::start(config).await.unwrap();
+    let router = router_with_frontend::<TestFrontend>(state.clone())
+        .await
+        .unwrap();
     (temp, state, router)
 }
 
@@ -142,14 +142,11 @@ async fn does_not_hide_missing_files_and_unknown_endpoints_behind_the_app_shell(
     let (_temp, _, router) = app("https://vinyl.example.com").await;
     let (status, _, _) = get(&router, "/assets/missing.js").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    for path in ["/api", "/api/unknown", "/auth/unknown"] {
-        let (status, _, body) = get(&router, path).await;
-        assert_eq!(
-            (status, body.as_str()),
-            (StatusCode::NOT_FOUND, r#"{"code":"not_found"}"#),
-            "{path}"
-        );
-    }
+    let (status, _, body) = get(&router, "/auth/unknown").await;
+    assert_eq!(
+        (status, body.as_str()),
+        (StatusCode::NOT_FOUND, r#"{"code":"not_found"}"#)
+    );
 }
 
 #[tokio::test]

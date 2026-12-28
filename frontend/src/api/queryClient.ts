@@ -1,0 +1,25 @@
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+
+import { ApiError } from "./client";
+import { meKey } from "./session";
+
+export function createQueryClient(): QueryClient {
+  const onError = (error: Error) => {
+    // The session has ended: show the login page.
+    if (error instanceof ApiError && error.status === 401) {
+      client.setQueryData(meKey, null);
+    }
+  };
+  const client = new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        // Only connection problems are worth another try. The backend retries upstream errors.
+        retry: (count, error) => count < 2 && error instanceof ApiError && error.status === 0,
+      },
+    },
+  });
+  return client;
+}

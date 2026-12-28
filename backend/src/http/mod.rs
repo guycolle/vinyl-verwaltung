@@ -1,5 +1,6 @@
 //! HTTP server: routing, middleware and the embedded frontend.
 
+mod api;
 mod frontend;
 mod headers;
 mod health;
@@ -9,15 +10,18 @@ use std::time::Duration;
 use axum::{
     Router,
     body::Body,
-    http::{Request, Response, StatusCode},
-    middleware::map_response_with_state,
-    routing::{any, get},
+    http::{HeaderValue, Request, Response, StatusCode, header},
+    middleware::{from_fn_with_state, map_response_with_state},
+    routing::{any, get, post},
 };
 use tokio::net::TcpListener;
-use tower_http::{catch_panic::CatchPanicLayer, timeout::TimeoutLayer, trace::TraceLayer};
+use tower_http::{
+    catch_panic::CatchPanicLayer, set_header::SetResponseHeaderLayer, timeout::TimeoutLayer,
+    trace::TraceLayer,
+};
 use tracing::Span;
 
-use crate::{error::ApiError, state::AppState};
+use crate::{auth, error::ApiError, state::AppState};
 
 /// The container exposes exactly one port.
 pub const PORT: u16 = 8080;
@@ -25,25 +29,47 @@ pub const PORT: u16 = 8080;
 /// Longer than the slowest upstream call including retries.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
-pub fn router(state: AppState) -> Router {
-    router_with_frontend::<frontend::Frontend>(state)
+pub async fn router(state: AppState) -> anyhow::Result<Router> {
+    router_with_frontend::<frontend::Frontend>(state).await
 }
 
-fn router_with_frontend<F: rust_embed::Embed + 'static>(state: AppState) -> Router {
-    let app = Router::new()
-        .route("/api", any(not_found))
-        .route("/api/{*path}", any(not_found))
-        .route("/auth/{*path}", any(not_found))
-        .fallback(frontend::serve::<F>)
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(make_span)
-                .on_request(())
-                .on_response(log_response)
-                .on_failure(()),
-        );
+async fn router_with_frontend<F: rust_embed::Embed + 'static>(
+    state: AppState,
+) -> anyhow::Result<Router> {
+    let guard = |router: Router<AppState>| {
+        // The last layer runs first.
+        router
+            .layer(from_fn_with_state(state.clone(), auth::limit_writes))
+            .layer(from_fn_with_state(state.clone(), auth::verify_csrf))
+            .layer(from_fn_with_state(state.clone(), auth::require_user))
+    };
+    let api = guard(api::routes().fallback(not_found));
+    let login = Router::new()
+        .route("/login", get(auth::login))
+        .route("/callback", get(auth::callback))
+        .layer(from_fn_with_state(state.clone(), auth::limit_logins));
+    let logout = guard(Router::new().route("/logout", post(auth::logout)));
 
-    Router::new()
+    let dynamic = Router::new()
+        .nest("/api", api)
+        // `nest` does not cover the trailing slash, which would end up at the frontend.
+        .route("/api/", any(not_found))
+        .nest("/auth", login.merge(logout).fallback(not_found))
+        .layer(auth::session_layer(&state.db, &state.config.session_secret).await?)
+        .layer(SetResponseHeaderLayer::if_not_present(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ));
+
+    let app = dynamic.fallback(frontend::serve::<F>).layer(
+        TraceLayer::new_for_http()
+            .make_span_with(make_span)
+            .on_request(())
+            .on_response(log_response)
+            .on_failure(()),
+    );
+
+    Ok(Router::new()
         // Not traced: the container health check would flood the log.
         .route("/healthz", get(health::healthz))
         .merge(app)
@@ -56,7 +82,7 @@ fn router_with_frontend<F: rust_embed::Embed + 'static>(state: AppState) -> Rout
             state.clone(),
             headers::add_security_headers,
         ))
-        .with_state(state)
+        .with_state(state))
 }
 
 /// Serves until SIGTERM or Ctrl-C, then lets running requests finish.
