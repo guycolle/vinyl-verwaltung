@@ -1,0 +1,22 @@
+services:
+  vinyl:
+    image: ghcr.io/guycolle/vinyl-verwaltung:latest
+    build: .
+    container_name: vinyl-verwaltung
+    restart: unless-stopped
+    ports:
+      # The reverse proxy terminates TLS and forwards to this port.
+      - "8080:8080"
+    env_file: .env
+    volumes:
+      # SQLite needs a local disk. On Unraid use the cache pool, not a /mnt/user share.
+      - ./data:/data
+    # nobody:users, has to match the owner of the data folder.
+    user: "99:100"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

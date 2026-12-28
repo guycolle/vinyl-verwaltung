@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["backend"]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# Keep dependencies fast in debug builds: image decoding and SQLite are unusably slow otherwise.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

@@ -1,0 +1,12 @@
+*
+!Cargo.toml
+!Cargo.lock
+!clippy.toml
+!backend
+!frontend
+!.sqlx
+**/node_modules
+**/dist
+**/target
+**/.env*
+backend/tests
