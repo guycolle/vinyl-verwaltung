@@ -1,0 +1,28 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT CAST(g.value AS TEXT) AS \"genre: String\", COUNT(DISTINCT c.id) AS \"records!: i64\"\n        FROM collection_items c\n        JOIN releases r ON r.id = c.release_id\n        LEFT JOIN json_each(r.genres) g\n        WHERE c.user_id = ?\n        GROUP BY 1\n        ORDER BY 2 DESC, 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "genre: String",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "name": "records!: i64",
+        "ordinal": 1,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      null,
+      false
+    ]
+  },
+  "hash": "c375aa86630878ecb2f1b260902cd520bab96b8a44136303c3a1b30e3a606fc7"
+}

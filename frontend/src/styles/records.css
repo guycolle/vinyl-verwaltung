@@ -188,7 +188,7 @@
   border-radius: 50%;
   background:
     radial-gradient(circle, var(--paper) 0 1.6%, var(--sticker) 2% 17%, transparent 17.5%),
-    repeating-radial-gradient(circle, #101214 0 1.1%, #2a2e32 1.4% 1.6%);
+    repeating-radial-gradient(circle, var(--vinyl) 0 1.1%, var(--groove) 1.4% 1.6%);
   animation: slide-out 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -312,6 +312,10 @@
   margin-bottom: var(--space-1);
   color: var(--ink-soft);
   font-size: var(--text-small);
+}
+
+.copy-grades .grade {
+  margin-right: var(--space-1);
 }
 
 .notes {

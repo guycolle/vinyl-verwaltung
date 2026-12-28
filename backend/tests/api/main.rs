@@ -9,5 +9,6 @@ mod demo;
 mod manual;
 mod photo;
 mod search;
+mod statistics;
 mod support;
 mod wishlist;

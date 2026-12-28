@@ -27,6 +27,18 @@ export function AccountPage() {
       >
         Abmelden
       </button>
+      <section className="stack small soft" aria-labelledby="sources-title">
+        <h2 id="sources-title">Quellen</h2>
+        {/* Discogs requires exactly this sentence. */}
+        <p lang="en">
+          This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’
+          is a trademark of Zink Media, LLC.
+        </p>
+        <p>
+          Weitere Daten stammen von MusicBrainz und dem Cover Art Archive, Beschreibungen von Wikipedia und Last.fm.
+          Mit KI geschriebene Texte sind gekennzeichnet.
+        </p>
+      </section>
     </div>
   );
 }

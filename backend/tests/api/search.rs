@@ -200,6 +200,17 @@ async fn imports_a_release_with_tracks_and_cover() {
     let image = image::load_from_memory(&cover.body).unwrap();
     assert_eq!((image.width(), image.height()), (300, 400));
 
+    // The list uses a smaller version.
+    let id = release["id"].as_i64().unwrap();
+    anna.add(id, json!({})).await;
+    let small = anna.get("/api/collection").await.ok()[0]["cover_url"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(small.ends_with("&small=true"));
+    assert_eq!(anna.get(&small).await.headers["content-type"], "image/jpeg");
+    let release = anna.get(&format!("/api/releases/{id}")).await.ok();
+
     // The second import needs no request at all.
     let before = app.services.discogs.requests().len();
     assert_eq!(anna.post("/api/releases/import", input).await.ok(), release);

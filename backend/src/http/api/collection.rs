@@ -14,6 +14,7 @@ use super::{
 use crate::{
     auth::CurrentUser,
     collection::{self, Condition, Purchase},
+    covers::Size,
     error::ApiError,
     state::AppState,
 };
@@ -42,7 +43,7 @@ pub async fn list(
     let entries = collection::list(&app.db, user.id).await?;
     let entries = entries.into_iter().map(|entry| CollectionEntry {
         id: entry.id,
-        cover_url: cover_url(entry.release_id, entry.cover_path.as_deref()),
+        cover_url: cover_url(entry.release_id, entry.cover_path.as_deref(), Size::Small),
         artist: entry.artist,
         title: entry.title,
         year: entry.year,

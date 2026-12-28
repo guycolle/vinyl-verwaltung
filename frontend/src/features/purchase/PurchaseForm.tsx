@@ -184,8 +184,7 @@ function ConditionPicker({ label, value, onChange }: PickerProps) {
                 }
               }}
             />
-            <span className="grade">{grade}</span>
-            <span className="visually-hidden">{description}</span>
+            <span className="grade">{grade}</span> <span className="visually-hidden">{description}</span>
           </label>
         ))}
       </div>

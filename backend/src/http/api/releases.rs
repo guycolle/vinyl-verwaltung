@@ -7,9 +7,9 @@ use super::{Created, covers::url as cover_url, extract, extract::Path, input};
 use crate::{
     auth::CurrentUser,
     barcode::Barcode,
-    catalog, collection, covers,
+    catalog, collection,
+    covers::{self, Size},
     error::ApiError,
-    images,
     releases::{self, ManualRelease, Release},
     sources::{Source, Track},
     state::{App, AppState},
@@ -83,7 +83,7 @@ impl ReleaseView {
             source,
             source_url,
             description: description(&release),
-            cover_url: cover_url(id, release.cover_path.as_deref()),
+            cover_url: cover_url(id, release.cover_path.as_deref(), Size::Large),
             artist: release.artist,
             title: release.title,
             year: release.year,
@@ -267,8 +267,7 @@ pub async fn create_manual(
     }
     let mut release = release.ok_or(ApiError::Invalid { field: "release" })?;
     if let Some(image) = image {
-        let jpeg = images::to_jpeg(image, covers::MAX_EDGE).await?;
-        release.cover = Some(covers::store(&app.data_dir, &jpeg).await?);
+        release.cover = Some(covers::store(&app.data_dir, image).await?);
     }
     let id = releases::create_manual(&app.db, &release).await?;
     Ok(Json(Created { id }))

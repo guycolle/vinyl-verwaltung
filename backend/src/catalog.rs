@@ -10,7 +10,7 @@ use crate::{
     barcode::Barcode,
     covers,
     error::ApiError,
-    images, releases,
+    releases,
     sources::{
         Description, Facts, Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Source,
         SourceError,
@@ -245,8 +245,7 @@ async fn load_cover(app: &App, id: i64, details: &ReleaseDetails) -> anyhow::Res
         return Ok(());
     };
     let image = app.sources.images.download(url).await?;
-    let jpeg = images::to_jpeg(image, covers::MAX_EDGE).await?;
-    let name = covers::store(&app.data_dir, &jpeg).await?;
+    let name = covers::store(&app.data_dir, image).await?;
     releases::set_cover(&app.db, id, &name).await?;
     Ok(())
 }

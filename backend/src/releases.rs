@@ -1,5 +1,7 @@
 //! The catalog shared by all users: releases with their tracks.
 
+use std::collections::HashSet;
+
 use chrono::Utc;
 use serde_json::{Value, json};
 use sqlx::{Sqlite, SqliteConnection, SqlitePool, Transaction, types::Json};
@@ -309,10 +311,11 @@ pub async fn delete_unused(db: &SqlitePool) -> Result<u64, sqlx::Error> {
 }
 
 /// All covers that are in use.
-pub async fn cover_names(db: &SqlitePool) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar!(
+pub async fn cover_names(db: &SqlitePool) -> Result<HashSet<String>, sqlx::Error> {
+    let names = sqlx::query_scalar!(
         r#"SELECT DISTINCT cover_path AS "cover!" FROM releases WHERE cover_path IS NOT NULL"#
     )
     .fetch_all(db)
-    .await
+    .await?;
+    Ok(names.into_iter().collect())
 }

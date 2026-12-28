@@ -11,10 +11,12 @@ import { ManualPage } from "./pages/add/ManualPage";
 import { PhotoPage } from "./pages/add/PhotoPage";
 import { SearchPage } from "./pages/add/SearchPage";
 import { CollectionItemPage } from "./pages/CollectionItemPage";
+import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { ReleasePage } from "./pages/ReleasePage";
+import { StatisticsPage } from "./pages/StatisticsPage";
+import { WishlistPage } from "./pages/WishlistPage";
 import { AppShell } from "./ui/AppShell";
 import { Notice } from "./ui/Notice";
 
@@ -40,7 +42,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<PlaceholderPage title="Bibliothek" />} />
+        <Route index element={<LibraryPage />} />
         <Route path="sammlung/:id" element={<CollectionItemPage />} />
         <Route path="pressung/:id" element={<ReleasePage />} />
         <Route path="hinzufuegen">
@@ -53,8 +55,8 @@ export function App() {
           <Route path="discogs/:id" element={<ImportPage source="discogs" />} />
           <Route path="musicbrainz/:id" element={<ImportPage source="musicbrainz" />} />
         </Route>
-        <Route path="wunschliste" element={<PlaceholderPage title="Wunschliste" />} />
-        <Route path="statistik" element={<PlaceholderPage title="Statistik" />} />
+        <Route path="wunschliste" element={<WishlistPage />} />
+        <Route path="statistik" element={<StatisticsPage />} />
         <Route path="konto" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

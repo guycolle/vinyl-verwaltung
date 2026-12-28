@@ -6,6 +6,7 @@ import type { CollectionEntry } from "./generated/CollectionEntry";
 import type { CollectionItem } from "./generated/CollectionItem";
 import type { Created } from "./generated/Created";
 import type { PurchaseInput } from "./generated/PurchaseInput";
+import type { Statistics } from "./generated/Statistics";
 
 const collectionKey = ["collection"] as const;
 
@@ -14,7 +15,7 @@ export function useInvalidateRecords() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(
-      [["collection"], ["wishlist"], ["stats"], ["release"], ["search"]].map((queryKey) =>
+      [["collection"], ["wishlist"], ["statistics"], ["release"], ["search"]].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     );
@@ -73,5 +74,12 @@ export function useDeleteFromCollection(id: number) {
       queryClient.removeQueries({ queryKey: [...collectionKey, "item", id] });
       await invalidate();
     },
+  });
+}
+
+export function useStatistics() {
+  return useQuery({
+    queryKey: ["statistics"],
+    queryFn: ({ signal }) => request<Statistics>("GET", "/api/statistics", { signal }),
   });
 }

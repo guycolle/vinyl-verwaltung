@@ -16,6 +16,7 @@ pub mod images;
 pub mod releases;
 pub mod sources;
 pub mod state;
+pub mod statistics;
 pub mod telemetry;
 pub mod text;
 pub mod users;

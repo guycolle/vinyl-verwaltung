@@ -10,7 +10,7 @@ use super::{
     extract::{self, Path},
     input::{self, PurchaseInput},
 };
-use crate::{auth::CurrentUser, error::ApiError, state::AppState, wishlist};
+use crate::{auth::CurrentUser, covers::Size, error::ApiError, state::AppState, wishlist};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
@@ -37,7 +37,7 @@ pub async fn list(
     let entries = entries.into_iter().map(|entry| WishlistEntry {
         id: entry.id,
         release_id: entry.release_id,
-        cover_url: cover_url(entry.release_id, entry.cover_path.as_deref()),
+        cover_url: cover_url(entry.release_id, entry.cover_path.as_deref(), Size::Small),
         artist: entry.artist,
         title: entry.title,
         year: entry.year,

@@ -8,6 +8,7 @@ mod me;
 mod recognize;
 mod releases;
 mod search;
+mod statistics;
 mod wishlist;
 
 use axum::{
@@ -44,6 +45,7 @@ pub fn routes() -> Router<AppState> {
                 .get(collection::show)
                 .delete(collection::delete),
         )
+        .route("/statistics", get(statistics::show))
         .route("/wishlist", get(wishlist::list).post(wishlist::add))
         .route(
             "/wishlist/{id}",

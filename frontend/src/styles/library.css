@@ -1,0 +1,238 @@
+.filter-search {
+  flex: 1 1 100%;
+}
+
+.filter-select {
+  flex: 1 1 9rem;
+}
+
+@media (min-width: 40rem) {
+  .filter-search {
+    flex: 2 1 14rem;
+  }
+}
+
+/* The records of the library, like the front view of a record crate. */
+.crate {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 42%), 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.crate > li {
+  /* Keeps large collections fast. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 14rem;
+  /* Without this room, shadows and focus rings would be cut off. */
+  margin: -0.6rem;
+  padding: 0.6rem;
+}
+
+.crate-record {
+  display: grid;
+  text-decoration: none;
+}
+
+.crate-record:focus-visible {
+  outline-offset: 4px;
+}
+
+.crate-cover {
+  position: relative;
+  margin-bottom: var(--space-2);
+}
+
+.crate-cover .cover {
+  box-shadow: var(--shadow);
+  transition: translate 160ms ease-out;
+}
+
+.crate-record:hover .cover {
+  translate: 0 -4px;
+}
+
+/* A price sticker with the condition. */
+.crate-grade {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: grid;
+  place-items: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding-inline: var(--space-1);
+  border-radius: 1.05rem;
+  background: var(--sticker);
+  color: var(--on-sticker);
+  font-size: var(--text-small);
+  font-weight: 750;
+}
+
+.crate-title,
+.crate-artist {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.crate-title {
+  font-weight: 650;
+}
+
+.crate-artist {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+@media (min-width: 56rem) {
+  .crate {
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+}
+
+.wishes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.wish {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  grid-template-rows: 1fr auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.wish-cover {
+  grid-row: 1 / -1;
+}
+
+.wish-cover .cover {
+  height: 100%;
+}
+
+.wish-text {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  overflow-wrap: anywhere;
+}
+
+.wish-text h2 {
+  font-size: var(--text-body);
+}
+
+.wish-text a {
+  text-decoration: none;
+}
+
+.wish-text a:hover {
+  text-decoration: underline;
+}
+
+.wish-notes {
+  margin-top: var(--space-2);
+  padding-left: var(--space-2);
+  border-left: 3px solid var(--sticker);
+  font-size: 0.9375rem;
+  white-space: pre-line;
+}
+
+.wish-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+}
+
+.wish-actions .button {
+  margin-right: auto;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-6);
+}
+
+.figures dt {
+  color: var(--ink-soft);
+}
+
+.figure {
+  font-size: clamp(2rem, 1.6rem + 2vw, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.bars {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 46rem;
+}
+
+.bars a {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 12rem) 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.5rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.bars a:hover .bar-label {
+  text-decoration: underline;
+}
+
+.bar-label {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.bar-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* Room for the value of the longest bar. */
+  padding-right: 3rem;
+  border-left: 1px solid var(--line);
+}
+
+.bar {
+  flex: none;
+  min-width: 2px;
+  height: 1.25rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--bar);
+}
+
+.bars a:hover .bar {
+  background: color-mix(in srgb, var(--bar) 85%, var(--ink));
+}
+
+.bar-value {
+  font-weight: 650;
+}
+
+/* Next to the value, so it covers no other row. On small screens there is no room for it. */
+.bar-tip {
+  display: none;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+@media (min-width: 64rem) {
+  .bars a:hover .bar-tip,
+  .bars a:focus-visible .bar-tip {
+    display: inline;
+  }
+}
