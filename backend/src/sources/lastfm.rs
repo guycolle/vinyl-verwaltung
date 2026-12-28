@@ -81,6 +81,10 @@ impl DescriptionSource for LastFm {
         "lastfm"
     }
 
+    fn label(&self) -> String {
+        "Last.fm".to_owned()
+    }
+
     async fn describe(&self, artist: &str, title: &str) -> Result<Option<Description>> {
         let answer = self
             .api

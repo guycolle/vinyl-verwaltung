@@ -27,6 +27,12 @@ pub enum ImageError {
     Unreadable,
 }
 
+/// A grey picture without content.
+pub fn blank() -> Result<Vec<u8>, ImageError> {
+    let picture = RgbImage::from_pixel(256, 256, Rgb([128, 128, 128]));
+    encode(&picture)
+}
+
 /// Turns the image upright and scales it down to `max_edge` pixels.
 pub async fn to_jpeg(bytes: Vec<u8>, max_edge: u32) -> Result<Vec<u8>, ImageError> {
     let _slot = SLOTS.acquire().await.map_err(|_| ImageError::Unreadable)?;
@@ -43,10 +49,13 @@ fn convert(bytes: &[u8], max_edge: u32) -> Result<Vec<u8>, ImageError> {
     } else {
         image
     };
-    let image = on_white(image);
+    encode(&on_white(image))
+}
+
+fn encode(image: &RgbImage) -> Result<Vec<u8>, ImageError> {
     let mut jpeg = Vec::new();
     JpegEncoder::new_with_quality(&mut jpeg, JPEG_QUALITY)
-        .encode_image(&image)
+        .encode_image(image)
         .map_err(|_| ImageError::Unreadable)?;
     Ok(jpeg)
 }

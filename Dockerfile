@@ -10,6 +10,8 @@ RUN npm run build
 FROM rust:1.100.1-slim-trixie AS backend
 WORKDIR /src
 COPY Cargo.toml Cargo.lock ./
+# Describes the database for the SQL macros, because there is no database during the build.
+COPY .sqlx/ .sqlx/
 COPY backend/ backend/
 COPY --from=frontend /src/frontend/dist frontend/dist
 ENV SQLX_OFFLINE=true

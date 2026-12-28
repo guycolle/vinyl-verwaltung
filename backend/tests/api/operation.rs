@@ -65,19 +65,55 @@ async fn maintenance_creates_a_backup_and_removes_what_nobody_needs() {
 }
 
 #[tokio::test]
-async fn check_tries_all_services_once() {
+async fn check_tries_all_services_and_notices_empty_answers() {
     let app = TestApp::start().await;
     let services = &app.services;
     let release = include_str!("../fixtures/discogs/release_7445961.json")
         .replace("https://img.discogs.com", &services.images.url);
-    services.discogs.reply("/releases/249504", release);
+    let article = json!({ "query": { "pages": [{
+        "title": "Nevermind", "index": 1, "fullurl": "https://example.org/Nevermind",
+        "extract": "Nevermind ist das zweite Studioalbum der Band Nirvana.",
+    }]}})
+    .to_string();
+    services.discogs.reply("/releases/249504", release.as_str());
+    services.musicbrainz.reply(
+        "/release",
+        include_str!("../fixtures/musicbrainz/search_barcode.json"),
+    );
+    for id in [
+        "1b8a5f3e-0a59-4c1a-9d5c-8f0f9c2f4d11",
+        "76df3287-6cda-33eb-8e9a-044b5e15ffdd",
+    ] {
+        services.musicbrainz.reply(
+            &format!("/release/{id}"),
+            include_str!("../fixtures/musicbrainz/release.json"),
+        );
+    }
+    services.wikipedia.reply("/de", article.as_str());
+    services.wikipedia.reply("/en", article.as_str());
+    services
+        .lastfm
+        .reply("/", include_str!("../fixtures/lastfm/album.json"));
     services.openrouter.reply(
         "/chat/completions",
         include_str!("../fixtures/openrouter/recognition.json"),
     );
-    assert!(check::run(&app.state.config).await.unwrap());
+    let config = &app.state.config;
+    assert!(check::run(config).await.unwrap());
     assert_eq!(services.openrouter.requests().len(), 1);
     assert_eq!(services.images.requests_for(COVER_PATH).len(), 1);
+
+    services.wikipedia.reply("/de", r#"{"batchcomplete":true}"#);
+    assert!(!check::run(config).await.unwrap());
+    services.wikipedia.reply("/de", article.as_str());
+
+    // The model is tried even if there is no cover from Discogs.
+    services
+        .discogs
+        .reply_in_turn("/releases/249504", vec![Reply::status(401, "{}")]);
+    assert!(!check::run(config).await.unwrap());
+    assert_eq!(services.openrouter.requests().len(), 3);
+    services.discogs.reply("/releases/249504", release.as_str());
 
     services.openrouter.reply_in_turn(
         "/chat/completions",
@@ -86,9 +122,5 @@ async fn check_tries_all_services_once() {
             r#"{"error":{"message":"No endpoints found"}}"#,
         )],
     );
-    assert!(!check::run(&app.state.config).await.unwrap());
-    services
-        .discogs
-        .reply_in_turn("/releases/249504", vec![Reply::status(401, "{}")]);
-    assert!(!check::run(&app.state.config).await.unwrap());
+    assert!(!check::run(config).await.unwrap());
 }

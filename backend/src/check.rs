@@ -6,13 +6,16 @@ use crate::{
     auth::OidcClient,
     config::Config,
     db, images,
-    sources::{SourceError, Sources},
+    sources::{Pressing, ReleaseDetails, SourceError, Sources},
 };
 
 /// A well-known release that is also the example in the documentation of Discogs.
 const DISCOGS_RELEASE: &str = "249504";
+/// Every service has this album. An empty answer means that the app cannot read the answers.
 const ARTIST: &str = "Nirvana";
 const TITLE: &str = "Nevermind";
+const NOTHING: &str =
+    "antwortet, aber ohne Treffer für ein bekanntes Album. Vielleicht hat sich das Format geändert";
 
 /// Returns whether everything works.
 pub async fn run(config: &Config) -> anyhow::Result<bool> {
@@ -31,57 +34,64 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
             .map_err(|error| format!("{error:#}")),
     );
 
-    let release = sources.discogs.release(DISCOGS_RELEASE).await;
-    let cover_url = release
-        .as_ref()
-        .ok()
-        .and_then(|release| release.cover_url.clone());
+    let pressings = sources.discogs.find_by_title(ARTIST, TITLE).await;
     report.source(
-        "Discogs",
-        release.map(|release| format!("«{}» gefunden", release.title)),
+        "Discogs, Suche",
+        pressings.map(|found| pressing_count(&found)),
+    );
+    let release = sources.discogs.release(DISCOGS_RELEASE).await;
+    let cover_url = release.as_ref().ok().and_then(|r| r.cover_url.clone());
+    report.source(
+        "Discogs, Platte",
+        release.map(|release| track_count(&release)),
     );
 
     let pressings = sources.musicbrainz.find_by_title(ARTIST, TITLE).await;
+    let id = pressings
+        .as_ref()
+        .ok()
+        .and_then(|found| found.first())
+        .map(|hit| hit.id.clone());
     report.source(
-        "MusicBrainz",
-        pressings.map(|found| format!("{} Pressungen gefunden", found.len())),
+        "MusicBrainz, Suche",
+        pressings.map(|found| pressing_count(&found)),
     );
+    if let Some(id) = id {
+        let release = sources.musicbrainz.release(&id).await;
+        report.source(
+            "MusicBrainz, Platte",
+            release.map(|release| track_count(&release)),
+        );
+    }
 
     for source in &sources.descriptions {
         let text = source.describe(ARTIST, TITLE).await;
-        let name = format!("Beschreibung ({})", source.name());
         report.source(
-            &name,
-            text.map(|text| text.map_or("kein Text", |_| "Text gefunden").to_owned()),
+            &format!("Beschreibung, {}", source.label()),
+            text.map(|text| text.map(|_| "Text gefunden".to_owned())),
         );
     }
     if config.lastfm_api_key.is_none() {
         println!("-- Last.fm: nicht eingerichtet, das ist freiwillig");
     }
 
-    let Some(url) = cover_url else {
-        report.line(
+    let mut photo = None;
+    if let Some(url) = cover_url {
+        let cover = sources.images.download(&url).await;
+        photo = cover.as_ref().ok().cloned();
+        report.source(
             "Cover",
-            Err(
-                "Discogs hat keine Adresse geliefert. Ohne gültiges Token fehlen die Bilder."
-                    .to_owned(),
-            ),
+            cover.map(|bytes| Some(format!("{} KB geladen", bytes.len() / 1024))),
         );
-        return Ok(false);
-    };
-    let cover = sources.images.download(&url).await;
-    let photo = cover.as_ref().ok().cloned();
-    report.source(
-        "Cover",
-        cover.map(|bytes| format!("{} KB geladen", bytes.len() / 1024)),
-    );
+    } else {
+        let problem = "Discogs hat keine Adresse geliefert. Ohne gültiges Token fehlen die Bilder.";
+        report.line("Cover", Err(problem.to_owned()));
+    }
 
-    let Some(photo) = photo else {
-        return Ok(false);
-    };
+    // Without a cover, an empty picture still shows whether key and model work.
+    let photo = photo.map_or_else(images::blank, Ok)?;
     let jpeg = images::to_jpeg(photo, 1024).await?;
-    let model = &config.openrouter_model;
-    let name = format!("OpenRouter ({model})");
+    let name = format!("OpenRouter, {}", config.openrouter_model);
     match sources.language_model.recognize(&jpeg).await {
         Ok(completion) => report.line(
             &name,
@@ -90,9 +100,9 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
                 .map_err(|error| error.to_string())
                 .map(|seen| {
                     format!(
-                        "erkannt: {}, {} ({} Tokens)",
-                        seen.artist.as_deref().unwrap_or("?"),
-                        seen.title.as_deref().unwrap_or("?"),
+                        "Interpret {}, Titel {} ({} Tokens)",
+                        seen.artist.as_deref().unwrap_or("nicht erkannt"),
+                        seen.title.as_deref().unwrap_or("nicht erkannt"),
                         completion.usage.prompt_tokens + completion.usage.completion_tokens,
                     )
                 }),
@@ -107,6 +117,15 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
         }
     }
     Ok(report.is_ok)
+}
+
+fn pressing_count(found: &[Pressing]) -> Option<String> {
+    (!found.is_empty()).then(|| format!("{} Pressungen gefunden", found.len()))
+}
+
+fn track_count(release: &ReleaseDetails) -> Option<String> {
+    let count = release.tracks.len();
+    (count > 0).then(|| format!("«{}» mit {count} Titeln", release.title))
 }
 
 struct Report {
@@ -124,16 +143,23 @@ impl Report {
         }
     }
 
-    fn source(&mut self, name: &str, result: Result<String, SourceError>) {
+    /// `None` stands for an answer without content.
+    fn source(&mut self, name: &str, result: Result<Option<String>, SourceError>) {
         self.line(
             name,
-            result.map_err(|error| match error {
-                SourceError::NotFound { .. } => "kennt den Testeintrag nicht".to_owned(),
-                SourceError::Busy { .. } => "ist überlastet, versuche es später".to_owned(),
-                SourceError::Unauthorized { .. } => "lehnt die Zugangsdaten ab".to_owned(),
-                SourceError::Rejected { reason, .. } => format!("lehnt die Anfrage ab ({reason})"),
-                SourceError::Unavailable { reason, .. } => format!("antwortet nicht ({reason})"),
-            }),
+            result
+                .map_err(|error| match error {
+                    SourceError::NotFound { .. } => "kennt den Testeintrag nicht".to_owned(),
+                    SourceError::Busy { .. } => "ist überlastet, versuche es später".to_owned(),
+                    SourceError::Unauthorized { .. } => "lehnt die Zugangsdaten ab".to_owned(),
+                    SourceError::Rejected { reason, .. } => {
+                        format!("lehnt die Anfrage ab ({reason})")
+                    }
+                    SourceError::Unavailable { reason, .. } => {
+                        format!("antwortet nicht ({reason})")
+                    }
+                })
+                .and_then(|text| text.ok_or_else(|| NOTHING.to_owned())),
         );
     }
 }

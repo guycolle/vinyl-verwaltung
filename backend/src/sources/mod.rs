@@ -147,6 +147,8 @@ pub struct Description {
 pub trait DescriptionSource: Debug + Send + Sync {
     /// Value for `releases.description_source`.
     fn name(&self) -> &'static str;
+    /// Name for people.
+    fn label(&self) -> String;
     async fn describe(&self, artist: &str, title: &str) -> Result<Option<Description>>;
 }
 

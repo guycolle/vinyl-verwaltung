@@ -73,6 +73,10 @@ impl DescriptionSource for Wikipedia {
         "wikipedia"
     }
 
+    fn label(&self) -> String {
+        format!("Wikipedia ({})", self.language)
+    }
+
     async fn describe(&self, artist: &str, title: &str) -> Result<Option<Description>> {
         let title = text::without_suffix(title);
         let search = format!("{title} {artist} Album");
