@@ -77,22 +77,22 @@ function PurchaseFacts({ purchase }: { purchase: Purchase }) {
     price_cents !== null && `für ${formatPrice(price_cents, currency)}`,
   ].filter(Boolean);
   const grades = [
-    { label: "Platte", grade: media_condition },
-    { label: "Hülle", grade: sleeve_condition },
-  ];
+    { label: "Platte", part: "record", grade: media_condition },
+    { label: "Hülle", part: "sleeve", grade: sleeve_condition },
+  ] as const;
   return (
     <>
       <p>{bought.length > 0 ? `Gekauft ${bought.join(" ")}` : "Noch keine Kaufangaben."}</p>
       {(media_condition ?? sleeve_condition) && (
         <dl className="copy-grades">
           {grades.map(
-            ({ label, grade }) =>
+            ({ label, part, grade }) =>
               grade && (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>
                     <span className="grade grade-on">{grade}</span>{" "}
-                    {conditions.find((condition) => condition.grade === grade)?.name}
+                    {conditions.find((condition) => condition.grade === grade)?.[part]}
                   </dd>
                 </div>
               ),

@@ -99,13 +99,14 @@ export function countryName(country: string): string {
   return parts.length > 1 ? parts.map(countryName).join(", ") : country;
 }
 
+/** The Goldmine scale has the same grades for the record and its sleeve, but they mean different damage. */
 export const conditions = [
-  { grade: "M", name: "neu, ungespielt" },
-  { grade: "NM", name: "fast neu" },
-  { grade: "VG+", name: "sehr gut, leichte Spuren" },
-  { grade: "VG", name: "gut, hörbare Spuren" },
-  { grade: "G+", name: "deutliche Spuren" },
-  { grade: "G", name: "stark gebraucht" },
-  { grade: "F", name: "schlecht" },
-  { grade: "P", name: "defekt" },
+  { grade: "M", record: "neu, ungespielt", sleeve: "neu" },
+  { grade: "NM", record: "fast neu", sleeve: "fast neu" },
+  { grade: "VG+", record: "sehr gut, leichte Spuren", sleeve: "sehr gut, leicht abgenutzt" },
+  { grade: "VG", record: "gut, hörbare Spuren", sleeve: "gut, sichtbar abgenutzt" },
+  { grade: "G+", record: "deutliche Spuren", sleeve: "abgenutzt, Nähte eingerissen" },
+  { grade: "G", record: "stark gebraucht", sleeve: "stark abgenutzt" },
+  { grade: "F", record: "schlecht", sleeve: "schlecht" },
+  { grade: "P", record: "defekt", sleeve: "defekt" },
 ] as const;

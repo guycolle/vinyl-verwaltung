@@ -131,6 +131,11 @@ test("edits the purchase", async () => {
   const dialog = within(screen.getByRole("dialog"));
   expect(dialog.getByLabelText("Preis")).toHaveValue("1200.00");
   const sleeve = within(dialog.getByRole("group", { name: /Zustand der Hülle/ }));
+  // Only a record has a sound.
+  const media = within(dialog.getByRole("group", { name: /Zustand der Platte/ }));
+  expect(media.getByRole("radio", { name: "VG gut, hörbare Spuren" })).toBeInTheDocument();
+  expect(sleeve.getByRole("radio", { name: "VG gut, sichtbar abgenutzt" })).toBeChecked();
+  expect(sleeve.queryByRole("radio", { name: /hörbar|gespielt/ })).not.toBeInTheDocument();
   // A second click removes the grade.
   await user.click(sleeve.getByRole("radio", { name: /^VG gut/ }));
   expect(dialog.getByLabelText("Shop")).toHaveDisplayValue("Rillenladen");

@@ -110,8 +110,8 @@ export function PurchaseForm({ initial, notes: wishNotes, submitLabel, isPending
           )}
         </Field>
       </div>
-      <ConditionPicker label="Zustand der Platte" value={media} onChange={setMedia} />
-      <ConditionPicker label="Zustand der Hülle" value={sleeve} onChange={setSleeve} />
+      <ConditionPicker label="Zustand der Platte" part="record" value={media} onChange={setMedia} />
+      <ConditionPicker label="Zustand der Hülle" part="sleeve" value={sleeve} onChange={setSleeve} />
       <Field label="Notiz">
         {(control) => (
           <textarea
@@ -135,22 +135,23 @@ export function PurchaseForm({ initial, notes: wishNotes, submitLabel, isPending
 
 type PickerProps = {
   label: string;
+  part: "record" | "sleeve";
   value: Condition | null;
   onChange: (value: Condition | null) => void;
 };
 
 /** Looks like the grade stickers in a record shop. */
-function ConditionPicker({ label, value, onChange }: PickerProps) {
+function ConditionPicker({ label, part, value, onChange }: PickerProps) {
   const name = useId();
   const selected = conditions.find(({ grade }) => grade === value);
   return (
     <fieldset className="grades">
       <legend>
         {label}
-        <span className="soft">{selected ? `: ${selected.name}` : ""}</span>
+        <span className="soft">{selected ? `: ${selected[part]}` : ""}</span>
       </legend>
       <div>
-        {conditions.map(({ grade, name: description }) => (
+        {conditions.map(({ grade, [part]: description }) => (
           <label key={grade} title={description}>
             <input
               type="radio"
