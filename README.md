@@ -220,6 +220,8 @@ cargo install sqlx-cli --version 0.9.1 --locked --no-default-features --features
 | `cargo test` | Schreibt auch die TypeScript-Typen der API nach `frontend/src/api/generated` |
 | `docker build -t vinyl-verwaltung .` | Baut das Image |
 
+**Version:** Die Nummer steht in `backend/Cargo.toml` und `frontend/package.json`, die Änderungen stehen in [CHANGELOG.md](CHANGELOG.md). `scripts/check.sh` schlägt fehl, wenn die drei nicht zusammenpassen. In Klammern zeigt die Seite «Konto» den Commit, aus dem das Image gebaut ist.
+
 **Ausprobieren ohne Zugangsdaten:** Dieser Befehl startet die App auf <http://localhost:8080> mit erfundenen Platten und Attrappen für alle Dienste, auch für die Anmeldung:
 
 ```sh

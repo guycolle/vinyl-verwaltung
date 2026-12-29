@@ -1,0 +1,20 @@
+# Änderungen
+
+Die erste Stelle der Nummer steigt, wenn beim Update etwas von Hand zu tun ist, die zweite bei neuen Funktionen, die dritte bei Korrekturen. Die Nummern bis 1.1.1 sind nachträglich vergeben. Diese Versionen zeigen in der App noch keine Nummer an.
+
+## 1.2.0 (29.12.2026)
+
+- Die App zeigt ihre Version an: am Computer unten links, überall auf der Seite «Konto».
+- Die Quellenangabe auf der Seite «Konto» ist durchgehend deutsch.
+
+## 1.1.1 (29.12.2026)
+
+- Der Zustand der Hülle hat eigene Beschreibungen ohne Bezug zum Ton. Image: `sha-d10df68`
+
+## 1.1.0 (29.12.2026)
+
+- Der Shop lässt sich aus einer Liste der bisherigen Einträge wählen. Image: `sha-3e0e940`
+
+## 1.0.0 (29.12.2026)
+
+- Erste Version auf Unraid. Image: `sha-d09cda4`

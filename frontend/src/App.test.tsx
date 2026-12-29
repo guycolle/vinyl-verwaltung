@@ -31,6 +31,13 @@ test("starts a new page at the top and returns to the old position", async () =>
   expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
 });
 
+test("shows the version", async () => {
+  mockBackend({ "GET /api/me": { json: anna } });
+  renderApp("/konto");
+  const versions = await screen.findAllByText(/^Version \d+\.\d+\.\d+/);
+  expect(versions).toHaveLength(2);
+});
+
 test("names the sources in German, with the original notice of Discogs on request", async () => {
   mockBackend({ "GET /api/me": { json: anna } });
   renderApp("/konto");

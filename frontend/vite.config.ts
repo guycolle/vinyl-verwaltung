@@ -2,9 +2,16 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
+import packageJson from "./package.json" with { type: "json" };
+
 const backend = "http://localhost:8080";
 
 export default defineConfig({
+  define: {
+    __VERSION__: JSON.stringify(packageJson.version),
+    // The commit, only known in the build of the image.
+    __REVISION__: JSON.stringify((process.env["REVISION"] ?? "").slice(0, 7)),
+  },
   plugins: [
     react(),
     VitePWA({

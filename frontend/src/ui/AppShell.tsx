@@ -2,6 +2,7 @@ import { ChartNoAxesColumn, Disc3, Heart, Plus, UserRound } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 
+import { version } from "../lib/version";
 import { useReloadAfterUpdate } from "../pwa/updates";
 import { useNewPage } from "./useNewPage";
 
@@ -37,6 +38,8 @@ export function AppShell() {
             </li>
           ))}
         </ul>
+        {/* There is no room for it on a phone. The account page shows it everywhere. */}
+        <p className="shell-version">Version {version}</p>
       </nav>
     </div>
   );

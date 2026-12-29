@@ -83,6 +83,10 @@
   color: var(--on-sticker);
 }
 
+.shell-version {
+  display: none;
+}
+
 @media (min-width: 56rem) {
   .shell {
     grid-template-rows: none;
@@ -91,6 +95,9 @@
 
   .shell-nav {
     top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     grid-column: 1;
     grid-row: 1;
     height: 100dvh;
@@ -102,6 +109,15 @@
   .shell-nav ul {
     grid-template-columns: 1fr;
     gap: var(--space-2);
+    width: 100%;
+  }
+
+  .shell-version {
+    display: block;
+    padding: var(--space-3);
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    text-align: left;
   }
 
   .shell-main {

@@ -70,6 +70,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           # A pull request only proves that the image can be built.
+          build-args: REVISION=${{ github.sha }}
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

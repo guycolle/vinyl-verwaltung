@@ -1,5 +1,6 @@
 import { errorMessage } from "../api/messages";
 import { useLogout, useMe } from "../api/session";
+import { revision, version } from "../lib/version";
 import { Notice } from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 
@@ -46,6 +47,10 @@ export function AccountPage() {
           </p>
         </details>
       </section>
+      <p className="small soft">
+        Version {version}
+        {revision && ` (${revision})`}
+      </p>
     </div>
   );
 }

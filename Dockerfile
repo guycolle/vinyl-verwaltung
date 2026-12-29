@@ -5,7 +5,9 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
-RUN npm run build
+# The commit, shown on the account page.
+ARG REVISION=""
+RUN REVISION="$REVISION" npm run build
 
 FROM rust:1.100.1-slim-trixie AS backend
 WORKDIR /src
