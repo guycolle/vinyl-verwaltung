@@ -7,7 +7,7 @@
 //! Then open <http://localhost:8080> and sign in. No password is needed and nothing leaves the
 //! computer. The data is gone when the server stops.
 
-use std::io::Cursor;
+use std::{cmp::Reverse, collections::HashMap, io::Cursor};
 
 use image::{ImageFormat, Rgb, RgbImage};
 use serde_json::{Value, json};
@@ -27,13 +27,17 @@ async fn demo() {
             .query
             .values()
             .any(|v| v == "602547378781" || v.to_lowercase().contains("nirvana"));
-        Reply::ok(if is_nirvana {
-            include_str!("../fixtures/discogs/search_barcode.json")
-                .replace("img.discogs.com", "i.discogs.com")
-        } else {
-            r#"{"pagination":{"page":1,"pages":1,"items":0,"per_page":100},"results":[]}"#
-                .to_owned()
-        })
+        Reply::ok(
+            if request.query.get("type").is_some_and(|v| v == "master") {
+                browse(&request.query)
+            } else if is_nirvana {
+                include_str!("../fixtures/discogs/search_barcode.json")
+                    .replace("img.discogs.com", "i.discogs.com")
+            } else {
+                r#"{"pagination":{"page":1,"pages":1,"items":0,"per_page":100},"results":[]}"#
+                    .to_owned()
+            },
+        )
     });
     app.services.wikipedia.reply("/de", article());
     app.services.openrouter.reply(
@@ -293,6 +297,31 @@ fn know(app: &TestApp, id: u32, album: &Album) {
     app.services
         .discogs
         .reply(&format!("/releases/{id}"), release.to_string());
+}
+
+/// The albums of a genre or a year, newest first, in short pages.
+fn browse(query: &HashMap<String, String>) -> String {
+    const PAGE: usize = 3;
+    let is_wanted = |name: &str, value: &str| query.get(name).is_none_or(|v| v == value);
+    let mut found: Vec<_> = (1..)
+        .zip(ALBUMS)
+        .filter(|(_, album)| is_wanted("genre", album.5) && is_wanted("year", &album.2.to_string()))
+        .collect();
+    found.sort_by_key(|(_, album)| Reverse(album.2));
+    let page: usize = query["page"].parse().unwrap();
+    let results: Vec<_> = found
+        .iter()
+        .skip((page - 1) * PAGE)
+        .take(PAGE)
+        .map(|(id, album)| {
+            json!({
+                "id": 9000 + id, "master_id": 9000 + id, "type": "master",
+                "title": format!("{} - {}", album.0, album.1), "year": album.2.to_string(),
+            })
+        })
+        .collect();
+    let pages = found.len().div_ceil(PAGE);
+    json!({ "pagination": { "page": page, "pages": pages }, "results": results }).to_string()
 }
 
 async fn own(browser: &mut Browser, id: u32, album: &Album) {

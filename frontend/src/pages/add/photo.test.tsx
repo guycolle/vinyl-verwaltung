@@ -28,12 +28,13 @@ test("searches for what was read on the photo", async () => {
     title: "Nevermind",
     year: 1991,
     thumbnail_url: null,
+    in_collection: false,
     pressings: [],
   };
   const backend = mockBackend({
     "GET /api/me": { json: anna },
     "POST /api/recognize": { json: recognition },
-    "GET /api/search/text": { json: { albums: [album] } },
+    "GET /api/search/text": { json: { albums: [album], next_page: null } },
   });
   await choosePhoto();
 
@@ -54,7 +55,7 @@ test("points out uncertain results and few remaining calls", async () => {
   mockBackend({
     "GET /api/me": { json: anna },
     "POST /api/recognize": { json: { ...recognition, confidence: 0.3, remaining: 2 } },
-    "GET /api/search/text": { json: { albums: [] } },
+    "GET /api/search/text": { json: { albums: [], next_page: null } },
   });
   await choosePhoto();
   const notice = await screen.findByText(/schwer zu lesen/);

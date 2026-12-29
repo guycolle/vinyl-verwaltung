@@ -58,12 +58,15 @@ impl Services {
         let empty = include_str!("../../fixtures/discogs/search_empty.json");
         let by_barcode = discogs(include_str!("../../fixtures/discogs/search_barcode.json"));
         let by_title = discogs(include_str!("../../fixtures/discogs/search_title.json"));
+        let jazz_albums = include_str!("../../fixtures/discogs/search_masters.json");
         self.discogs.on("/database/search", move |request| {
             let has = |name: &str, value: &str| request.query.get(name).is_some_and(|v| v == value);
             Reply::ok(if has("barcode", "602547378781") {
                 &by_barcode
             } else if has("artist", "Nirvana") {
                 &by_title
+            } else if has("type", "master") && has("genre", "Jazz") {
+                jazz_albums
             } else {
                 empty
             })

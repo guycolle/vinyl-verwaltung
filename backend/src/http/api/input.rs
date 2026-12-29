@@ -16,6 +16,16 @@ const MAX_NOTES: usize = 5000;
 const MAX_PRICE_CENTS: i64 = 100_000_000;
 const EARLIEST_YEAR: i32 = 1900;
 
+/// Optional year of a release. There are announcements for next year.
+pub fn year(value: Option<i32>, field: &'static str) -> Result<Option<i32>, ApiError> {
+    match value {
+        Some(year) if !(EARLIEST_YEAR..=Utc::now().year() + 1).contains(&year) => {
+            Err(ApiError::Invalid { field })
+        }
+        _ => Ok(value),
+    }
+}
+
 /// Trims a text. Empty means that nothing was entered.
 pub fn text(
     value: Option<String>,

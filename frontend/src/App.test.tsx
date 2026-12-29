@@ -19,7 +19,7 @@ test("starts a new page at the top and returns to the old position", async () =>
   mockBackend({ "GET /api/me": { json: anna } });
   const scrollTo = vi.spyOn(window, "scrollTo");
   renderApp("/hinzufuegen");
-  const link = await screen.findByRole("link", { name: /Nach Titel suchen/ });
+  const link = await screen.findByRole("link", { name: /Nach Titel oder Genre suchen/ });
   vi.stubGlobal("scrollY", 300);
   window.dispatchEvent(new Event("scroll"));
   await userEvent.click(link);

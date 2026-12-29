@@ -6,7 +6,7 @@ use crate::{
     auth::OidcClient,
     config::Config,
     db, images,
-    sources::{Pressing, ReleaseDetails, SourceError, Sources},
+    sources::{Filter, Pressing, ReleaseDetails, SourceError, Sources},
 };
 
 /// A well-known release that is also the example in the documentation of Discogs.
@@ -34,10 +34,33 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
             .map_err(|error| format!("{error:#}")),
     );
 
-    let pressings = sources.discogs.find_by_title(ARTIST, TITLE).await;
+    let pressings = sources
+        .discogs
+        .find_by_title(ARTIST, TITLE, &Filter::default())
+        .await;
     report.source(
         "Discogs, Suche",
         pressings.map(|found| pressing_count(&found)),
+    );
+    let jazz = Filter {
+        genre: "Jazz".to_owned(),
+        year: None,
+    };
+    let albums = sources.discogs.browse(&jazz, 1).await;
+    report.source(
+        "Discogs, Genre",
+        albums.map(|albums| {
+            let first = albums.items.first()?;
+            Some(format!(
+                "{} Alben, das erste ist «{}» von {} ({})",
+                albums.items.len(),
+                first.title,
+                first.artist,
+                first
+                    .year
+                    .map_or("ohne Jahr".to_owned(), |year| year.to_string()),
+            ))
+        }),
     );
     let release = sources.discogs.release(DISCOGS_RELEASE).await;
     let cover_url = release.as_ref().ok().and_then(|r| r.cover_url.clone());
@@ -46,7 +69,10 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
         release.map(|release| track_count(&release)),
     );
 
-    let pressings = sources.musicbrainz.find_by_title(ARTIST, TITLE).await;
+    let pressings = sources
+        .musicbrainz
+        .find_by_title(ARTIST, TITLE, &Filter::default())
+        .await;
     let id = pressings
         .as_ref()
         .ok()

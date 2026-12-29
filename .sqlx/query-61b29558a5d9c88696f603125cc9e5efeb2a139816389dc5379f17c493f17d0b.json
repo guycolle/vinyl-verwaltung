@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "\n        SELECT DISTINCT r.discogs_master_id AS \"id!\"\n        FROM collection_items c\n        JOIN releases r ON r.id = c.release_id\n        WHERE c.user_id = ? AND r.discogs_master_id IS NOT NULL\n        ",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "releases",
+            "name": "discogs_master_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "61b29558a5d9c88696f603125cc9e5efeb2a139816389dc5379f17c493f17d0b"
+}

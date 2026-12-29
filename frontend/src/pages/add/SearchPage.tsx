@@ -1,11 +1,14 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 
 import { useTextSearch, type TextSearch } from "../../api/catalog";
 import type { Album } from "../../api/generated/Album";
 import type { RecognitionView } from "../../api/generated/RecognitionView";
+import { errorMessage } from "../../api/messages";
 import { searchFrom, searchParams } from "../../features/add/textSearch";
-import { count } from "../../lib/format";
+import { count, today } from "../../lib/format";
+import { genreOptions } from "../../lib/labels";
 import { joinParts } from "../../lib/text";
 import { Cover } from "../../ui/Cover";
 import { Field } from "../../ui/Field";
@@ -19,7 +22,7 @@ export function SearchPage() {
   const state = useLocation().state as { recognition?: RecognitionView } | null;
   return (
     <div className="stack">
-      <PageHeader title="Nach Titel suchen" parent="/hinzufuegen" />
+      <PageHeader title="Suchen" parent="/hinzufuegen" />
       {state?.recognition && <RecognitionNotice recognition={state.recognition} />}
       <SearchForm
         // Fills in the fields again after «back».
@@ -50,13 +53,25 @@ function RecognitionNotice({ recognition: { confidence, remaining } }: { recogni
   );
 }
 
+/** The first records on vinyl are from 1948. There are announcements for next year. */
+const lastYear = Number(today().slice(0, 4)) + 1;
+const years = Array.from({ length: lastYear - 1947 }, (_, index) => String(lastYear - index));
+
 type FormProps = { initial: TextSearch; onSubmit: (search: TextSearch) => void };
 
 function SearchForm({ initial, onSubmit }: FormProps) {
   const [artist, setArtist] = useState(initial.artist);
   const [title, setTitle] = useState(initial.title);
   const [catalogNumber, setCatalogNumber] = useState(initial.catalogNumber);
-  const values = { artist: artist.trim(), title: title.trim(), catalogNumber: catalogNumber.trim() };
+  const [genre, setGenre] = useState(initial.genre);
+  const [year, setYear] = useState(initial.year);
+  const values = {
+    artist: artist.trim(),
+    title: title.trim(),
+    catalogNumber: catalogNumber.trim(),
+    genre,
+    year,
+  };
   const isEmpty = Object.values(values).every((value) => value === "");
   const inputs = [
     { label: "Interpret", value: artist, set: setArtist },
@@ -87,6 +102,42 @@ function SearchForm({ initial, onSubmit }: FormProps) {
           )}
         </Field>
       ))}
+      <div className="form-row">
+        <Field label="Genre">
+          {(control) => (
+            <select
+              {...control}
+              value={genre}
+              onChange={(event) => {
+                setGenre(event.target.value);
+              }}
+            >
+              <option value="">Alle Genres</option>
+              {genreOptions.map(({ value, name }) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label="Jahr">
+          {(control) => (
+            <select
+              {...control}
+              value={year}
+              onChange={(event) => {
+                setYear(event.target.value);
+              }}
+            >
+              <option value="">Alle Jahre</option>
+              {years.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
       <button type="submit" className="button button-primary" disabled={isEmpty}>
         Suchen
       </button>
@@ -102,33 +153,61 @@ function Results({ search }: { search: TextSearch }) {
   if (result.isPending) {
     return <Loading label="Alben werden gesucht …" />;
   }
-  if (result.isError) {
+  // A later page can fail without taking away the first ones.
+  if (result.isLoadingError) {
     return <Failure error={result.error} onRetry={() => void result.refetch()} />;
   }
-  const { albums } = result.data;
+  // An album can move to the next page while somebody reads the first one.
+  const albums = [
+    ...new Map(result.data.pages.flatMap((page) => page.albums).map((album) => [albumKey(album), album])).values(),
+  ];
   if (albums.length === 0) {
     const manual = searchParams(search);
+    const hasText = [search.artist, search.title, search.catalogNumber].some((value) => value !== "");
     return (
       <div className="stack">
-        <p>Dazu gibt es keine Schallplatte. Prüfe die Schreibweise oder lass ein Feld leer.</p>
-        <Link className="button" to={`/hinzufuegen/manuell?${manual}`}>
-          Manuell erfassen
-        </Link>
+        <p>
+          Dazu gibt es keine Schallplatte.{" "}
+          {hasText ? "Prüfe die Schreibweise oder lass ein Feld leer." : "Wähle ein anderes Genre oder Jahr."}
+        </p>
+        {hasText && (
+          <Link className="button" to={`/hinzufuegen/manuell?${manual}`}>
+            Manuell erfassen
+          </Link>
+        )}
       </div>
     );
   }
   return (
     <section className="stack full">
-      <h2>{count(albums.length, "Album", "Alben")}</h2>
+      <h2>
+        {result.hasNextPage && "Die ersten "}
+        {count(albums.length, "Album", "Alben")}
+      </h2>
       <ul className="pressings">
         {albums.map((album) => (
-          <li key={album.master_id ?? album.pressings[0]?.id}>
+          <li key={albumKey(album)}>
             <AlbumLink album={album} catalogNumber={search.catalogNumber} />
           </li>
         ))}
       </ul>
+      {result.isFetchNextPageError && <Notice tone="error">{errorMessage(result.error)}</Notice>}
+      {result.hasNextPage && (
+        <button
+          type="button"
+          className="button"
+          disabled={result.isFetchingNextPage}
+          onClick={() => void result.fetchNextPage()}
+        >
+          {result.isFetchingNextPage ? "Wird geladen …" : "Mehr Alben laden"}
+        </button>
+      )}
     </section>
   );
+}
+
+function albumKey({ master_id, pressings }: Album): string {
+  return master_id === null ? `release-${pressings[0]?.id ?? ""}` : `master-${master_id}`;
 }
 
 function AlbumLink({ album, catalogNumber }: { album: Album; catalogNumber: string }) {
@@ -149,9 +228,14 @@ function AlbumLink({ album, catalogNumber }: { album: Album; catalogNumber: stri
             ? joinParts([album.year, first?.label, first?.catalog_number])
             : joinParts([album.year && `ab ${album.year}`, "alle Pressungen"])}
         </span>
-        {hasMatch && (
+        {(hasMatch || album.in_collection) && (
           <span className="badges">
-            <span className="sticker">Katalognummer passt</span>
+            {hasMatch && <span className="sticker">Katalognummer passt</span>}
+            {album.in_collection && (
+              <span className="owned">
+                <Check aria-hidden size={14} /> In deiner Sammlung
+              </span>
+            )}
           </span>
         )}
       </span>

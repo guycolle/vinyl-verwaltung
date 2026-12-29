@@ -19,6 +19,11 @@ const genres: Record<string, string> = {
   "Stage & Screen": "Bühne und Film",
 };
 
+/** Discogs names and German names, in the order of the German ones. */
+export const genreOptions = Object.entries(genres)
+  .map(([value, name]) => ({ value, name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "de-CH"));
+
 export function genreName(genre: string): string {
   return genres[genre] ?? genre;
 }

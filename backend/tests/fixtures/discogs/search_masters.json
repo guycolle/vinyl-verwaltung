@@ -1,0 +1,63 @@
+{
+  "pagination": {
+    "page": 1,
+    "pages": 2,
+    "per_page": 50,
+    "items": 52,
+    "urls": {}
+  },
+  "results": [
+    {
+      "country": "US",
+      "year": "1959",
+      "format": [
+        "Vinyl",
+        "LP",
+        "Album"
+      ],
+      "label": [
+        "Columbia"
+      ],
+      "type": "master",
+      "genre": [
+        "Jazz"
+      ],
+      "style": [
+        "Modal"
+      ],
+      "id": 5460,
+      "barcode": [],
+      "master_id": 5460,
+      "master_url": "https://api.discogs.com/masters/5460",
+      "uri": "/master/5460",
+      "catno": "CL 1355",
+      "title": "Miles Davis - Kind Of Blue",
+      "thumb": "https://i.discogs.com/kind-of-blue.jpeg",
+      "cover_image": "",
+      "resource_url": "https://api.discogs.com/masters/5460",
+      "community": {
+        "want": 1,
+        "have": 1
+      }
+    },
+    {
+      "country": "Switzerland",
+      "format": [
+        "Vinyl",
+        "LP"
+      ],
+      "label": [
+        "Nordton"
+      ],
+      "type": "master",
+      "genre": [
+        "Jazz"
+      ],
+      "style": [],
+      "id": 42476,
+      "master_id": 42476,
+      "title": "Marta Quell - Unter dem Eis",
+      "thumb": ""
+    }
+  ]
+}

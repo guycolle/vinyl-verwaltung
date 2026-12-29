@@ -1,8 +1,11 @@
 //! From the barcode or title to the release in the catalog.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
-use crate::support::{COVER_PATH, Reply, TestApp, entra::ANNA};
+use crate::support::{
+    COVER_PATH, Reply, TestApp,
+    entra::{ANNA, BERT},
+};
 
 #[tokio::test]
 async fn finds_pressings_by_barcode_without_any_ai_call() {
@@ -153,6 +156,60 @@ async fn groups_text_results_by_album_and_prefers_the_catalog_number() {
         order,
         ["7802791", "1156083", "7445961", "7807206", "7710040"]
     );
+}
+
+#[tokio::test]
+async fn finds_albums_by_genre_without_a_name() {
+    let app = TestApp::start().await;
+    let mut anna = app.login(ANNA).await;
+    let result = anna.get("/api/search/text?genre=Jazz").await.ok();
+    assert_eq!(result["next_page"], 2);
+    assert_eq!(result["albums"][0]["title"], "Kind Of Blue");
+    assert_eq!(result["albums"][0]["pressings"], json!([]));
+    let last = anna.get("/api/search/text?genre=Jazz&page=2").await.ok();
+    assert_eq!(last["next_page"], json!(null));
+
+    let owned = |result: &Value| -> Vec<bool> {
+        let albums = result["albums"].as_array().unwrap();
+        let owned = albums.iter().map(|album| &album["in_collection"]);
+        owned.map(|owned| owned.as_bool().unwrap()).collect()
+    };
+    assert_eq!(owned(&result), [false, false]);
+    // The second album has the same master as this release.
+    let release = anna.import_nirvana().await;
+    anna.add(release, json!({})).await;
+    let result = anna.get("/api/search/text?genre=Jazz").await.ok();
+    assert_eq!(owned(&result), [false, true]);
+    // Not the collection of somebody else.
+    let result = app
+        .login(BERT)
+        .await
+        .get("/api/search/text?genre=Jazz")
+        .await
+        .ok();
+    assert_eq!(owned(&result), [false, false]);
+}
+
+#[tokio::test]
+async fn uses_genre_and_year_only_at_discogs() {
+    let app = TestApp::start().await;
+    let mut anna = app.login(ANNA).await;
+    let path = "/api/search/text?title=Eis&genre=Rock&year=1974";
+    let result = anna.get(path).await.ok();
+    assert_eq!(result, json!({ "albums": [], "next_page": null }));
+    let request = &app.services.discogs.requests()[0];
+    assert_eq!(
+        (&*request.query["genre"], &*request.query["year"]),
+        ("Rock", "1974")
+    );
+    // It would answer with albums of all genres.
+    assert!(app.services.musicbrainz.requests().is_empty());
+
+    for year in ["1066", "2999", "-1"] {
+        let answer = anna.get(&format!("/api/search/text?year={year}")).await;
+        answer.assert_error(422, "invalid");
+        assert_eq!(answer.json()["field"], "year");
+    }
 }
 
 #[tokio::test]

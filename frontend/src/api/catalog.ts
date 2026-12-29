@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { request } from "./client";
 import type { AlbumList } from "./generated/AlbumList";
@@ -10,7 +10,14 @@ const minutes = 60_000;
 
 export const releaseKey = (id: number) => ["release", id] as const;
 
-export type TextSearch = { artist: string; title: string; catalogNumber: string };
+/** Everything can be empty. The genre is the name at Discogs. */
+export type TextSearch = {
+  artist: string;
+  title: string;
+  catalogNumber: string;
+  genre: string;
+  year: string;
+};
 
 export function useBarcodeSearch(barcode: string) {
   return useQuery({
@@ -23,15 +30,23 @@ export function useBarcodeSearch(barcode: string) {
 }
 
 export function useTextSearch(search: TextSearch) {
-  const parameters = new URLSearchParams({
-    artist: search.artist,
-    title: search.title,
-    catalog_number: search.catalogNumber,
-  });
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["search", "text", search],
-    queryFn: ({ signal }) => request<AlbumList>("GET", `/api/search/text?${parameters}`, { signal }),
-    enabled: search.artist !== "" || search.title !== "" || search.catalogNumber !== "",
+    queryFn: ({ signal, pageParam }) => {
+      const all = {
+        artist: search.artist,
+        title: search.title,
+        catalog_number: search.catalogNumber,
+        genre: search.genre,
+        year: search.year,
+        page: String(pageParam),
+      };
+      const parameters = new URLSearchParams(Object.entries(all).filter(([, value]) => value !== ""));
+      return request<AlbumList>("GET", `/api/search/text?${parameters}`, { signal });
+    },
+    initialPageParam: 1,
+    getNextPageParam: (page) => page.next_page,
+    enabled: Object.values(search).some((value) => value !== ""),
     staleTime: 5 * minutes,
   });
 }

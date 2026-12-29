@@ -82,6 +82,17 @@
   width: 100%;
 }
 
+/* Genre and year share a line on the phone. With more space, all fields do. */
+@media (min-width: 40rem) {
+  .search-form {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  }
+
+  .search-form .form-row {
+    display: contents;
+  }
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

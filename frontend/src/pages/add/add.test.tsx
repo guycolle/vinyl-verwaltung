@@ -2,6 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+import type { Album } from "../../api/generated/Album";
 import type { Pressing } from "../../api/generated/Pressing";
 import type { ReleaseView } from "../../api/generated/ReleaseView";
 import { parseTracks } from "../../features/add/parseTracks";
@@ -296,4 +297,77 @@ test.each([
   ["ABC", { position: null, title: "ABC", duration: null }],
 ])("reads the track «%s»", (line, track) => {
   expect(parseTracks(line)).toEqual([track]);
+});
+
+const album = (master_id: number, title: string): Album => ({
+  master_id,
+  artist: "Marta Quell",
+  title,
+  year: 2026,
+  thumbnail_url: null,
+  in_collection: false,
+  pressings: [],
+});
+
+test("finds albums by genre and year without a name", async () => {
+  const user = userEvent.setup();
+  const backend = mockBackend({
+    ...base,
+    "GET /api/search/text": ({ path }) => ({
+      // The second page repeats an album that has moved.
+      json: path.includes("page=1")
+        ? {
+            albums: [album(1, "Eis"), { ...album(2, "Schnee"), in_collection: true }],
+            next_page: 2,
+          }
+        : { albums: [album(2, "Schnee"), album(3, "Regen")], next_page: null },
+    }),
+  });
+  renderApp("/hinzufuegen/suche");
+  const button = await screen.findByRole("button", { name: "Suchen" });
+  expect(button).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText("Genre"), "Folk / World / Country");
+  await user.selectOptions(screen.getByLabelText("Jahr"), "2026");
+  await user.click(button);
+
+  expect(await screen.findByRole("heading", { name: "Die ersten 2 Alben" })).toBeVisible();
+  const request = new URLSearchParams(backend.at(-1)?.path.split("?")[1]);
+  expect(Object.fromEntries(request)).toEqual({
+    genre: "Folk, World, & Country",
+    year: "2026",
+    page: "1",
+  });
+  expect(screen.getByRole("link", { name: /Schnee/ })).toHaveTextContent("In deiner Sammlung");
+  expect(screen.getByRole("link", { name: /Eis/ })).not.toHaveTextContent("In deiner Sammlung");
+
+  await user.click(screen.getByRole("button", { name: "Mehr Alben laden" }));
+  expect(await screen.findByRole("heading", { name: "3 Alben" })).toBeVisible();
+  expect(screen.getAllByRole("link", { name: /Schnee/ })).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Mehr Alben laden" })).not.toBeInTheDocument();
+});
+
+test("keeps the first albums when loading more fails", async () => {
+  const user = userEvent.setup();
+  mockBackend({
+    ...base,
+    "GET /api/search/text": ({ path }) =>
+      path.includes("page=1")
+        ? { json: { albums: [album(1, "Eis")], next_page: 2 } }
+        : { status: 502, json: { error: "source_unavailable" } },
+  });
+  renderApp("/hinzufuegen/suche?genre=Jazz");
+  await user.click(await screen.findByRole("button", { name: "Mehr Alben laden" }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.getByRole("link", { name: /Eis/ })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Mehr Alben laden" })).toBeEnabled();
+});
+
+test("suggests another genre when there is no album", async () => {
+  mockBackend({
+    ...base,
+    "GET /api/search/text": { json: { albums: [], next_page: null } },
+  });
+  renderApp("/hinzufuegen/suche?genre=Jazz&jahr=1950");
+  expect(await screen.findByText(/Wähle ein anderes Genre oder Jahr/)).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Manuell erfassen" })).not.toBeInTheDocument();
 });

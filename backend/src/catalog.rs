@@ -12,8 +12,8 @@ use crate::{
     error::ApiError,
     releases,
     sources::{
-        Description, Facts, Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Source,
-        SourceError, lifetime,
+        Description, Facts, Filter, Master, Pressing, Pressings, ReleaseDatabase, ReleaseDetails,
+        Source, SourceError, lifetime,
     },
     state::App,
     text::{fold, fold_catalog_number},
@@ -33,7 +33,17 @@ pub struct Album {
     /// Of the oldest pressing among the results.
     pub year: Option<i64>,
     pub thumbnail_url: Option<String>,
+    /// The user owns a pressing of it.
+    pub in_collection: bool,
+    /// Empty if the search was only for albums.
     pub pressings: Vec<Pressing>,
+}
+
+/// A page of a search result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Albums {
+    pub items: Vec<Album>,
+    pub has_more: bool,
 }
 
 /// What is known about a record without a barcode.
@@ -42,6 +52,15 @@ pub struct Query {
     pub artist: String,
     pub title: String,
     pub catalog_number: String,
+    pub filter: Filter,
+}
+
+impl Query {
+    fn has_text(&self) -> bool {
+        [&self.artist, &self.title, &self.catalog_number]
+            .iter()
+            .any(|text| !text.is_empty())
+    }
 }
 
 /// Discogs first, MusicBrainz if Discogs has nothing.
@@ -57,8 +76,34 @@ pub async fn find_by_barcode(
     Ok(hits)
 }
 
-/// Results grouped by album. Those with the wanted catalog number come first.
-pub async fn find_by_text(app: &App, user_id: i64, query: &Query) -> Result<Vec<Album>, ApiError> {
+/// With a text, all results grouped by album. Those with the wanted catalog number come first.
+/// With nothing but a genre or a year, the albums page by page.
+pub async fn find_albums(
+    app: &App,
+    user_id: i64,
+    query: &Query,
+    page: u32,
+) -> Result<Albums, ApiError> {
+    let sources = &app.sources;
+    let (mut items, has_more) = if query.has_text() {
+        (find_by_text(app, user_id, query).await?, false)
+    } else {
+        let found = sources.discogs.browse(&query.filter, page).await?;
+        let albums = found.items.into_iter().map(Album::from).collect();
+        (albums, found.has_more)
+    };
+    let owned = owned_masters(app, user_id).await?;
+    for album in &mut items {
+        album.in_collection = album.master_id.is_some_and(|id| owned.contains(&id))
+            || album
+                .pressings
+                .iter()
+                .any(|pressing| pressing.in_collection);
+    }
+    Ok(Albums { items, has_more })
+}
+
+async fn find_by_text(app: &App, user_id: i64, query: &Query) -> Result<Vec<Album>, ApiError> {
     let sources = &app.sources;
     let first = search(&*sources.discogs, query).await;
     let mut hits = or_else_ask(first, || search(&*sources.musicbrainz, query)).await?;
@@ -110,12 +155,16 @@ async fn search(source: &dyn ReleaseDatabase, query: &Query) -> Result<Vec<Press
     let mut hits = Vec::new();
     if !query.catalog_number.is_empty() {
         // Different labels use the same numbers.
-        hits = source.find_by_catalog_number(&query.catalog_number).await?;
+        hits = source
+            .find_by_catalog_number(&query.catalog_number, &query.filter)
+            .await?;
         hits.retain(|hit| !has_name || is_related(hit, query));
     }
     if has_name {
         let known: HashSet<_> = hits.iter().map(|hit| hit.id.clone()).collect();
-        let more = source.find_by_title(&query.artist, &query.title).await?;
+        let more = source
+            .find_by_title(&query.artist, &query.title, &query.filter)
+            .await?;
         hits.extend(more.into_iter().filter(|hit| !known.contains(&hit.id)));
     }
     Ok(hits)
@@ -146,6 +195,20 @@ fn put_catalog_number_first(pressings: &mut [Pressing], wanted: &str) {
     pressings.sort_by_key(|pressing| !pressing.matches_catalog_number);
 }
 
+impl From<Master> for Album {
+    fn from(master: Master) -> Self {
+        Self {
+            master_id: Some(master.id),
+            artist: master.artist,
+            title: master.title,
+            year: master.year,
+            thumbnail_url: master.thumbnail_url,
+            in_collection: false,
+            pressings: Vec::new(),
+        }
+    }
+}
+
 fn group_by_album(pressings: Vec<Pressing>) -> Vec<Album> {
     let mut albums: Vec<Album> = Vec::new();
     for pressing in pressings {
@@ -165,11 +228,28 @@ fn group_by_album(pressings: Vec<Pressing>) -> Vec<Album> {
                 title: pressing.title.clone(),
                 year: pressing.year,
                 thumbnail_url: pressing.thumbnail_url.clone(),
+                in_collection: false,
                 pressings: vec![pressing],
             });
         }
     }
     albums
+}
+
+/// Albums of which the user has at least one pressing.
+async fn owned_masters(app: &App, user_id: i64) -> Result<HashSet<i64>, sqlx::Error> {
+    let ids = sqlx::query_scalar!(
+        r#"
+        SELECT DISTINCT r.discogs_master_id AS "id!"
+        FROM collection_items c
+        JOIN releases r ON r.id = c.release_id
+        WHERE c.user_id = ? AND r.discogs_master_id IS NOT NULL
+        "#,
+        user_id
+    )
+    .fetch_all(&app.db)
+    .await?;
+    Ok(ids.into_iter().collect())
 }
 
 async fn mark_owned(

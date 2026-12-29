@@ -12,4 +12,12 @@ master_id: number | null, artist: string, title: string,
 /**
  * Of the oldest pressing among the results.
  */
-year: number | null, thumbnail_url: string | null, pressings: Array<Pressing>, };
+year: number | null, thumbnail_url: string | null, 
+/**
+ * The user owns a pressing of it.
+ */
+in_collection: boolean, 
+/**
+ * Empty if the search was only for albums.
+ */
+pressings: Array<Pressing>, };

@@ -7,7 +7,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{
-    DiscogsDatabase, Pressing, Pressings, ReleaseDatabase, ReleaseDetails, Result, Source, Track,
+    DiscogsDatabase, Filter, Master, Masters, Pressing, Pressings, ReleaseDatabase, ReleaseDetails,
+    Result, Source, Track,
     upstream::{HttpFactory, Limit, Upstream, lifetime},
 };
 use crate::{barcode::Barcode, config::Config};
@@ -21,6 +22,10 @@ const PAGE_SIZE: &str = "100";
 /// Famous albums have more than a thousand pressings.
 const MAX_PAGES: u32 = 5;
 const VINYL: &str = "Vinyl";
+/// Albums without a search term, for one page on the screen.
+const BROWSE_PAGE_SIZE: u32 = 50;
+/// Discogs does not go beyond 10'000 results.
+const MAX_BROWSE_PAGES: u32 = 10_000 / BROWSE_PAGE_SIZE;
 
 #[derive(Debug)]
 pub struct Discogs {
@@ -61,25 +66,34 @@ impl ReleaseDatabase for Discogs {
         Ok(Vec::new())
     }
 
-    async fn find_by_title(&self, artist: &str, title: &str) -> Result<Vec<Pressing>> {
-        let exact = [
-            ("artist", artist),
-            ("release_title", title),
-            ("format", VINYL),
-        ];
-        let exact: Vec<_> = exact.into_iter().filter(|(_, v)| !v.is_empty()).collect();
-        let hits = self.search(&exact).await?;
+    async fn find_by_title(
+        &self,
+        artist: &str,
+        title: &str,
+        filter: &Filter,
+    ) -> Result<Vec<Pressing>> {
+        let year = year_parameter(filter);
+        let narrow = [("format", VINYL), ("genre", &filter.genre), ("year", &year)];
+        let exact = [("artist", artist), ("release_title", title)];
+        let hits = self.search(&filled_in(&[&exact, &narrow])).await?;
         if !hits.is_empty() {
             return Ok(hits);
         }
         // Finds spelling variants that the search in single fields misses.
         let all_words = format!("{artist} {title}");
-        self.search(&[("q", all_words.trim()), ("format", VINYL)])
+        self.search(&filled_in(&[&[("q", all_words.trim())], &narrow]))
             .await
     }
 
-    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>> {
-        self.search(&[("catno", number), ("format", VINYL)]).await
+    async fn find_by_catalog_number(&self, number: &str, filter: &Filter) -> Result<Vec<Pressing>> {
+        let year = year_parameter(filter);
+        self.search(&filled_in(&[&[
+            ("catno", number),
+            ("format", VINYL),
+            ("genre", &filter.genre),
+            ("year", &year),
+        ]]))
+        .await
     }
 
     async fn release(&self, id: &str) -> Result<ReleaseDetails> {
@@ -130,6 +144,49 @@ impl DiscogsDatabase for Discogs {
             page += 1;
         }
     }
+
+    async fn browse(&self, filter: &Filter, page: u32) -> Result<Masters> {
+        let year = year_parameter(filter);
+        let mut parameters = filled_in(&[&[
+            ("type", "master"),
+            ("format", VINYL),
+            ("genre", &filter.genre),
+            ("year", &year),
+        ]]);
+        if filter.year.is_none() {
+            // Not part of the documentation, but other clients use it. Nothing depends on it.
+            parameters.extend([("sort", "year"), ("sort_order", "desc")]);
+        }
+        let (size, number) = (BROWSE_PAGE_SIZE.to_string(), page.to_string());
+        parameters.extend([("per_page", size.as_str()), ("page", number.as_str())]);
+        let answer: BrowseAnswer = self
+            .api
+            .get_json("/database/search", &parameters, lifetime::SEARCH)
+            .await?;
+        Ok(Masters {
+            items: answer.results.into_iter().map(Master::from).collect(),
+            has_more: page < answer.pagination.pages.min(MAX_BROWSE_PAGES),
+        })
+    }
+}
+
+fn year_parameter(filter: &Filter) -> String {
+    filter.year.map(|year| year.to_string()).unwrap_or_default()
+}
+
+/// Leaves out the parameters without a value.
+fn filled_in<'a>(parameters: &[&[(&'a str, &'a str)]]) -> Vec<(&'a str, &'a str)> {
+    parameters
+        .concat()
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .collect()
+}
+
+#[derive(Debug, Deserialize)]
+struct BrowseAnswer {
+    pagination: Pagination,
+    results: Vec<SearchResult>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -153,18 +210,35 @@ struct SearchResult {
     format: Vec<String>,
 }
 
+impl SearchResult {
+    fn artist_and_title(&self) -> (String, String) {
+        let (artist, title) = self.title.split_once(" - ").unwrap_or(("", &self.title));
+        (artist_name(artist), title.trim().to_owned())
+    }
+}
+
+impl From<SearchResult> for Master {
+    fn from(result: SearchResult) -> Self {
+        let (artist, title) = result.artist_and_title();
+        Self {
+            id: result.id,
+            artist,
+            title,
+            year: result.year.as_deref().and_then(year),
+            thumbnail_url: filled(result.thumb),
+        }
+    }
+}
+
 impl From<SearchResult> for Pressing {
     fn from(result: SearchResult) -> Self {
-        let (artist, title) = result
-            .title
-            .split_once(" - ")
-            .unwrap_or(("", &result.title));
+        let (artist, title) = result.artist_and_title();
         Self {
             source: Source::Discogs,
             id: result.id.to_string(),
             master_id: result.master_id.filter(|id| *id > 0),
-            artist: artist_name(artist),
-            title: title.trim().to_owned(),
+            artist,
+            title,
             year: result.year.as_deref().and_then(year),
             country: filled(result.country),
             label: result.label.into_iter().next().map(|l| strip_number(&l)),
@@ -547,7 +621,10 @@ mod tests {
             "/database/search",
             include_str!("../../tests/fixtures/discogs/search_title.json"),
         );
-        let hits = discogs.find_by_title("Nirvana", "Nirvana").await.unwrap();
+        let hits = discogs
+            .find_by_title("Nirvana", "Nirvana", &Filter::default())
+            .await
+            .unwrap();
         assert_eq!(hits.len(), 6);
         // Without a master and with numbered artists.
         assert_eq!(hits[5].master_id, None);
@@ -560,6 +637,67 @@ mod tests {
             ),
             ("Nirvana", "Vinyl")
         );
+        assert!(!request.query.contains_key("genre") && !request.query.contains_key("year"));
+    }
+
+    #[tokio::test]
+    async fn narrows_every_search_by_genre_and_year() {
+        let (mock, discogs) = client().await;
+        mock.reply(
+            "/database/search",
+            include_str!("../../tests/fixtures/discogs/search_empty.json"),
+        );
+        let filter = Filter {
+            genre: "Folk, World, & Country".to_owned(),
+            year: Some(2026),
+        };
+        // Two requests, because the first one finds nothing.
+        discogs.find_by_title("", "Eis", &filter).await.unwrap();
+        discogs
+            .find_by_catalog_number("NO 1", &filter)
+            .await
+            .unwrap();
+        let requests = mock.requests();
+        assert_eq!(requests.len(), 3);
+        for request in requests {
+            assert_eq!(request.query["genre"], "Folk, World, & Country");
+            assert_eq!(request.query["year"], "2026");
+            assert_eq!(request.query["format"], "Vinyl");
+        }
+    }
+
+    #[tokio::test]
+    async fn browses_albums_page_by_page() {
+        let (mock, discogs) = client().await;
+        mock.reply(
+            "/database/search",
+            include_str!("../../tests/fixtures/discogs/search_masters.json"),
+        );
+        let jazz = Filter {
+            genre: "Jazz".to_owned(),
+            year: None,
+        };
+        let first = discogs.browse(&jazz, 1).await.unwrap();
+        assert!(first.has_more);
+        assert_eq!(
+            first.items[0],
+            Master {
+                id: 5460,
+                artist: "Miles Davis".to_owned(),
+                title: "Kind Of Blue".to_owned(),
+                year: Some(1959),
+                thumbnail_url: Some("https://i.discogs.com/kind-of-blue.jpeg".to_owned()),
+            }
+        );
+        // Without a year and without a picture.
+        assert_eq!(first.items[1].year, None);
+        assert_eq!(first.items[1].thumbnail_url, None);
+        assert!(!discogs.browse(&jazz, 2).await.unwrap().has_more);
+
+        let requests = mock.requests();
+        assert_eq!(requests[0].query["type"], "master");
+        assert_eq!(requests[0].query["genre"], "Jazz");
+        assert_eq!(requests[1].query["page"], "2");
     }
 
     #[tokio::test]
@@ -569,7 +707,10 @@ mod tests {
             "/database/search",
             include_str!("../../tests/fixtures/discogs/search_empty.json"),
         );
-        discogs.find_by_title("Sigur Ros", "()").await.unwrap();
+        discogs
+            .find_by_title("Sigur Ros", "()", &Filter::default())
+            .await
+            .unwrap();
         assert_eq!(mock.requests()[1].query["q"], "Sigur Ros ()");
     }
 

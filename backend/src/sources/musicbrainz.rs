@@ -10,7 +10,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::{
-    Pressing, ReleaseDatabase, ReleaseDetails, Result, Source, Track,
+    Filter, Pressing, ReleaseDatabase, ReleaseDetails, Result, Source, Track,
     upstream::{HttpFactory, Limit, Upstream, lifetime},
 };
 use crate::{barcode::Barcode, config::Config};
@@ -66,7 +66,16 @@ impl ReleaseDatabase for MusicBrainz {
         Ok(hits)
     }
 
-    async fn find_by_title(&self, artist: &str, title: &str) -> Result<Vec<Pressing>> {
+    async fn find_by_title(
+        &self,
+        artist: &str,
+        title: &str,
+        filter: &Filter,
+    ) -> Result<Vec<Pressing>> {
+        // Results of all genres would be wrong.
+        if !filter.is_empty() {
+            return Ok(Vec::new());
+        }
         let mut query = vec!["format:vinyl".to_owned()];
         for (field, value) in [("artist", artist), ("release", title)] {
             if !value.is_empty() {
@@ -78,7 +87,10 @@ impl ReleaseDatabase for MusicBrainz {
         Ok(hits)
     }
 
-    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>> {
+    async fn find_by_catalog_number(&self, number: &str, filter: &Filter) -> Result<Vec<Pressing>> {
+        if !filter.is_empty() {
+            return Ok(Vec::new());
+        }
         let mut hits = self
             .search(&format!("format:vinyl AND catno:{}", phrase(number)))
             .await?;
@@ -397,7 +409,7 @@ mod tests {
         let (mock, musicbrainz) = client().await;
         mock.reply("/release", r#"{"releases":[]}"#);
         musicbrainz
-            .find_by_title(r#""Weird Al" Yankovic"#, r"AC\DC")
+            .find_by_title(r#""Weird Al" Yankovic"#, r"AC\DC", &Filter::default())
             .await
             .unwrap();
         assert_eq!(

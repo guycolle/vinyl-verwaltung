@@ -9,7 +9,7 @@ import type { ManualInput } from "../../api/generated/ManualInput";
 import { errorMessage } from "../../api/messages";
 import { parseTracks } from "../../features/add/parseTracks";
 import { searchFrom } from "../../features/add/textSearch";
-import { parseGenres } from "../../lib/labels";
+import { genreName, parseGenres } from "../../lib/labels";
 import { imageTypes, shrinkImage } from "../../lib/image";
 import { Field } from "../../ui/Field";
 import { showErrors } from "../../ui/focusInvalid";
@@ -38,13 +38,13 @@ export function ManualPage() {
   const [values, setValues] = useState({
     artist: search.artist,
     title: search.title,
-    year: "",
+    year: search.year,
     country: "",
     label: "",
     catalog_number: search.catalogNumber,
     barcode: params.get("barcode") ?? "",
     format: "Vinyl, LP",
-    genres: "",
+    genres: search.genre && genreName(search.genre),
     tracks: "",
     description: "",
   });

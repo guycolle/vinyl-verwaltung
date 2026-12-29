@@ -6,10 +6,19 @@ export function searchFrom(params: URLSearchParams): TextSearch {
     artist: params.get("interpret") ?? "",
     title: params.get("titel") ?? "",
     catalogNumber: params.get("katalognummer") ?? "",
+    genre: params.get("genre") ?? "",
+    year: params.get("jahr") ?? "",
   };
 }
 
-export function searchParams({ artist, title, catalogNumber }: TextSearch): URLSearchParams {
-  const all = { interpret: artist, titel: title, katalognummer: catalogNumber };
+export function searchParams(search: Partial<TextSearch>): URLSearchParams {
+  const { artist = "", title = "", catalogNumber = "", genre = "", year = "" } = search;
+  const all = {
+    interpret: artist,
+    titel: title,
+    katalognummer: catalogNumber,
+    genre,
+    jahr: year,
+  };
   return new URLSearchParams(Object.entries(all).filter(([, value]) => value !== ""));
 }

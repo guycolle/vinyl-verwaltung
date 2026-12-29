@@ -108,14 +108,33 @@ pub struct ReleaseDetails {
     pub raw: serde_json::Value,
 }
 
+/// Narrows a search. Only Discogs knows these genres.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Filter {
+    /// Name at Discogs, for example `Folk, World, & Country`. Empty for all.
+    pub genre: String,
+    pub year: Option<i32>,
+}
+
+impl Filter {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
 /// A database of record releases.
 #[async_trait]
 pub trait ReleaseDatabase: Debug + Send + Sync {
     async fn find_by_barcode(&self, barcode: &Barcode) -> Result<Vec<Pressing>>;
     /// Vinyl only.
-    async fn find_by_title(&self, artist: &str, title: &str) -> Result<Vec<Pressing>>;
+    async fn find_by_title(
+        &self,
+        artist: &str,
+        title: &str,
+        filter: &Filter,
+    ) -> Result<Vec<Pressing>>;
     /// Vinyl only.
-    async fn find_by_catalog_number(&self, number: &str) -> Result<Vec<Pressing>>;
+    async fn find_by_catalog_number(&self, number: &str, filter: &Filter) -> Result<Vec<Pressing>>;
     async fn release(&self, id: &str) -> Result<ReleaseDetails>;
 }
 
@@ -127,11 +146,31 @@ pub struct Pressings {
     pub truncated: bool,
 }
 
+/// An album without its pressings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Master {
+    pub id: i64,
+    pub artist: String,
+    pub title: String,
+    /// Of the first pressing.
+    pub year: Option<i64>,
+    pub thumbnail_url: Option<String>,
+}
+
+/// One page of a list of albums.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Masters {
+    pub items: Vec<Master>,
+    pub has_more: bool,
+}
+
 /// Discogs additionally knows all pressings of an album.
 #[async_trait]
 pub trait DiscogsDatabase: ReleaseDatabase {
     /// Vinyl only.
     async fn pressings(&self, master_id: i64) -> Result<Pressings>;
+    /// Albums on vinyl, without knowing the artist or the title. The first page is 1.
+    async fn browse(&self, filter: &Filter, page: u32) -> Result<Masters>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

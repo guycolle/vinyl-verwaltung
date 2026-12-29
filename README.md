@@ -242,7 +242,8 @@ Stand 28.12.2026:
 - `LASTFM_API_KEY` ist freiwillig, weil Wikipedia ohne Schlüssel auskommt.
 - `API_CONTACT` ist neu, weil MusicBrainz und Wikimedia eine Kontaktangabe erwarten.
 - Beschreibungen kommen zuerst von der deutschen Wikipedia, dann von Last.fm, dann von der englischen Wikipedia, zuletzt von der KI. Die KI schreibt nur, wenn keine der Quellen vorübergehend ausgefallen ist.
-- «Nach Titel suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
+- «Nach Titel oder Genre suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
+- Die Suche nur mit Genre oder Jahr zeigt Alben von Discogs, 50 pro Seite. Discogs legt ein Album erst an, wenn es mehrere Pressungen hat. Alben mit einer einzigen Pressung fehlen deshalb in dieser Liste, mit Interpret oder Titel findet man sie. Ohne Jahr verlangt die App die neuesten zuerst. Diese Sortierung steht nicht in der Dokumentation von Discogs, `check-sources` zeigt beim ersten Album das Jahr.
 - Die Testdaten («Fixtures») sind nur zum Teil aufgezeichnete Antworten, weil die Dienste bei der Entwicklung nicht erreichbar waren. MusicBrainz, Wikipedia, OpenRouter und zwei Dateien von Discogs sind von Hand geschrieben, Last.fm ist aus XML umgewandelt. `check-sources` prüft die echten Dienste.
 - Von Hand erfasste Platten stehen im gemeinsamen Katalog. Wer angemeldet ist und die Nummer kennt, kann Titel, Titelliste und Cover abrufen, aber nicht sehen, wem die Platte gehört. Kaufangaben und Notizen bleiben privat.
 - Den Shop wählt man aus einer Liste der bisherigen Einträge statt mit Autovervollständigung, weil Telefone deren Vorschläge kaum zeigen. Ein Shop verschwindet aus der Liste, sobald keine Platte ihn mehr nennt.

@@ -24,6 +24,7 @@ const fields: Record<string, string> = {
   currency: "Währung",
   description: "Beschreibung",
   format: "Format",
+  genre: "Genre",
   genres: "Genre",
   label: "Label",
   notes: "Notiz",

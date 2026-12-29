@@ -2,6 +2,11 @@
 
 Die erste Stelle der Nummer steigt, wenn beim Update etwas von Hand zu tun ist, die zweite bei neuen Funktionen, die dritte bei Korrekturen. Die Nummern bis 1.1.1 sind nachträglich vergeben. Diese Versionen zeigen in der App noch keine Nummer an.
 
+## 1.3.0 (29.12.2026)
+
+- Die Suche beim Hinzufügen kennt Genre und Jahr. Beides geht auch ohne Interpret und Titel, dann zeigt die App Alben zum Stöbern.
+- Alben, von denen schon eine Pressung in der Sammlung ist, sind in den Treffern markiert.
+
 ## 1.2.0 (29.12.2026)
 
 - Die App zeigt ihre Version an: am Computer unten links, überall auf der Seite «Konto».
