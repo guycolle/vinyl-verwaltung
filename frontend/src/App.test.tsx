@@ -31,6 +31,16 @@ test("starts a new page at the top and returns to the old position", async () =>
   expect(scrollTo).toHaveBeenLastCalledWith(0, 300);
 });
 
+test("names the sources in German, with the original notice of Discogs on request", async () => {
+  mockBackend({ "GET /api/me": { json: anna } });
+  renderApp("/konto");
+  expect(await screen.findByText(/gehört aber nicht zu Discogs/)).toBeVisible();
+  const original = screen.getByText(/^This application uses Discogs’ API/);
+  expect(original).not.toBeVisible();
+  await userEvent.click(screen.getByText("Hinweis zu Discogs im Original"));
+  expect(original).toBeVisible();
+});
+
 test("leaves the login address when somebody is signed in", async () => {
   mockBackend({ "GET /api/me": { json: anna }, "GET /api/collection": { json: [] } });
   renderApp("/anmelden?fehler=expired");

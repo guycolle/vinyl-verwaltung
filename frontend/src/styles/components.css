@@ -157,3 +157,9 @@
     rotate: 360deg;
   }
 }
+
+summary {
+  display: list-item;
+  padding-block: var(--space-3);
+  cursor: pointer;
+}

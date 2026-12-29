@@ -29,15 +29,22 @@ export function AccountPage() {
       </button>
       <section className="stack small soft" aria-labelledby="sources-title">
         <h2 id="sources-title">Quellen</h2>
-        {/* Discogs requires exactly this sentence. */}
-        <p lang="en">
-          This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’
-          is a trademark of Zink Media, LLC.
+        <p>
+          Diese App verwendet die Schnittstelle von Discogs, gehört aber nicht zu Discogs und wird von Discogs weder
+          unterstützt noch empfohlen. «Discogs» ist eine Marke der Zink Media, LLC.
         </p>
         <p>
           Weitere Daten stammen von MusicBrainz und dem Cover Art Archive, Beschreibungen von Wikipedia und Last.fm.
           Mit KI geschriebene Texte sind gekennzeichnet.
         </p>
+        {/* The terms of Discogs ask for this sentence, so the original stays next to our translation. */}
+        <details>
+          <summary>Hinweis zu Discogs im Original</summary>
+          <p lang="en">
+            This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’
+            is a trademark of Zink Media, LLC.
+          </p>
+        </details>
       </section>
     </div>
   );
