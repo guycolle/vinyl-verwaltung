@@ -133,7 +133,8 @@ test("edits the purchase", async () => {
   const sleeve = within(dialog.getByRole("group", { name: /Zustand der Hülle/ }));
   // A second click removes the grade.
   await user.click(sleeve.getByRole("radio", { name: /^VG gut/ }));
-  await user.clear(dialog.getByLabelText("Shop"));
+  expect(dialog.getByLabelText("Shop")).toHaveDisplayValue("Rillenladen");
+  await user.selectOptions(dialog.getByLabelText("Shop"), "Keine Angabe");
   await user.click(dialog.getByRole("button", { name: "Speichern" }));
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

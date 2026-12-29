@@ -121,7 +121,7 @@ test("adds a record from the typed barcode to the collection", async () => {
 
   await user.clear(dialog.getByLabelText("Preis"));
   await user.type(dialog.getByLabelText("Preis"), "38.50");
-  await user.type(dialog.getByLabelText("Shop"), "Rillenladen");
+  await user.selectOptions(dialog.getByLabelText("Shop"), "Rillenladen");
   const media = within(dialog.getByRole("group", { name: /Zustand der Platte/ }));
   await user.click(media.getByRole("radio", { name: /VG\+/ }));
   await user.click(dialog.getByRole("button", { name: "Aufnehmen" }));
@@ -184,6 +184,61 @@ test("says at once that there is no connection", async () => {
   } finally {
     onlineManager.setOnline(true);
   }
+});
+
+test("offers a new shop at the next purchase", async () => {
+  const shops: string[] = [];
+  const backend = mockBackend({
+    ...base,
+    "GET /api/collection/shops": () => ({ json: shops }),
+    "POST /api/collection": ({ body }) => {
+      const { shop } = body as { shop: string };
+      if (shop && !shops.includes(shop)) {
+        shops.push(shop);
+      }
+      return { json: { id: 3 } };
+    },
+    "GET /api/collection/3": { status: 404, json: { code: "not_found" } },
+  });
+  const user = userEvent.setup();
+  const buy = async (choose: () => Promise<void>) => {
+    const page = renderApp("/pressung/7");
+    await user.click(await screen.findByRole("button", { name: "In die Sammlung" }));
+    await choose();
+    const purchases = bodies(backend, "POST /api/collection").length;
+    await user.click(screen.getByRole("button", { name: "Aufnehmen" }));
+    await waitFor(() => {
+      expect(bodies(backend, "POST /api/collection")).toHaveLength(purchases + 1);
+    });
+    page.unmount();
+  };
+
+  // Without a list there is only the text field.
+  await buy(async () => {
+    await user.type(await screen.findByRole("textbox", { name: "Shop" }), "Rillenladen");
+  });
+  await buy(async () => {
+    await screen.findByRole("option", { name: "Rillenladen" });
+    await user.selectOptions(screen.getByLabelText("Shop"), "Neuer Shop …");
+    expect(screen.getByLabelText("Name des neuen Shops")).toHaveFocus();
+    await user.keyboard("Plattenkiste");
+  });
+  await buy(async () => {
+    await screen.findByRole("option", { name: "Plattenkiste" });
+    await user.selectOptions(screen.getByLabelText("Shop"), "Neuer Shop …");
+    await user.keyboard("Tippfehler");
+    await user.selectOptions(screen.getByLabelText("Shop"), "Plattenkiste");
+    expect(screen.queryByLabelText("Name des neuen Shops")).not.toBeInTheDocument();
+  });
+  await buy(async () => {
+    await screen.findByRole("option", { name: "Plattenkiste" });
+  });
+  expect(bodies(backend, "POST /api/collection")).toMatchObject([
+    { shop: "Rillenladen" },
+    { shop: "Plattenkiste" },
+    { shop: "Plattenkiste" },
+    { shop: "" },
+  ]);
 });
 
 test("puts a release on the wishlist", async () => {

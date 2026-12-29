@@ -243,4 +243,5 @@ Stand 28.12.2026:
 - «Nach Titel suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
 - Die Testdaten («Fixtures») sind nur zum Teil aufgezeichnete Antworten, weil die Dienste bei der Entwicklung nicht erreichbar waren. MusicBrainz, Wikipedia, OpenRouter und zwei Dateien von Discogs sind von Hand geschrieben, Last.fm ist aus XML umgewandelt. `check-sources` prüft die echten Dienste.
 - Von Hand erfasste Platten stehen im gemeinsamen Katalog. Wer angemeldet ist und die Nummer kennt, kann Titel, Titelliste und Cover abrufen, aber nicht sehen, wem die Platte gehört. Kaufangaben und Notizen bleiben privat.
+- Den Shop wählt man aus einer Liste der bisherigen Einträge statt mit Autovervollständigung, weil Telefone deren Vorschläge kaum zeigen. Ein Shop verschwindet aus der Liste, sobald keine Platte ihn mehr nennt.
 - Cover liegen in zwei Grössen vor, damit Listen auf dem Telefon schneller laden.

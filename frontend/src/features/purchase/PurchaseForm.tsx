@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
 
-import { useShops } from "../../api/collection";
 import type { Condition } from "../../api/generated/Condition";
 import type { Purchase } from "../../api/generated/Purchase";
 import type { PurchaseInput } from "../../api/generated/PurchaseInput";
@@ -10,6 +9,7 @@ import { conditions } from "../../lib/labels";
 import { Field } from "../../ui/Field";
 import { showErrors } from "../../ui/focusInvalid";
 import { Notice } from "../../ui/Notice";
+import { ShopFields } from "./ShopFields";
 
 const currencies = ["CHF", "EUR", "USD", "GBP"];
 
@@ -33,8 +33,6 @@ export function PurchaseForm({ initial, notes: wishNotes, submitLabel, isPending
   const [sleeve, setSleeve] = useState<Condition | null>(initial?.sleeve_condition ?? null);
   const [notes, setNotes] = useState(initial?.notes ?? wishNotes ?? "");
   const [showPriceError, setShowPriceError] = useState(false);
-  const { data: shops = [] } = useShops();
-  const shopsId = useId();
 
   const cents = parsePrice(price, currency);
   const priceError =
@@ -77,27 +75,7 @@ export function PurchaseForm({ initial, notes: wishNotes, submitLabel, isPending
             />
           )}
         </Field>
-        <Field label="Shop">
-          {(control) => (
-            <>
-              <input
-                {...control}
-                list={shopsId}
-                autoComplete="off"
-                maxLength={100}
-                value={shop}
-                onChange={(event) => {
-                  setShop(event.target.value);
-                }}
-              />
-              <datalist id={shopsId}>
-                {shops.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </>
-          )}
-        </Field>
+        <ShopFields value={shop} onChange={setShop} />
       </div>
       <div className="form-row">
         <Field label="Preis" error={priceError}>
