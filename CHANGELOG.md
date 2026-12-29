@@ -2,6 +2,10 @@
 
 Die erste Stelle der Nummer steigt, wenn beim Update etwas von Hand zu tun ist, die zweite bei neuen Funktionen, die dritte bei Korrekturen. Die Nummern bis 1.1.1 sind nachträglich vergeben. Diese Versionen zeigen in der App noch keine Nummer an.
 
+## 1.4.0 (29.12.2026)
+
+- Auf der Wunschliste gibt es «Jetzt kaufen». Die App sucht dann im Web nach Shops mit dem Album und zeigt die Angebote für diese Pressung auf Discogs. Jede Suche zählt als ein KI-Aufruf.
+
 ## 1.3.0 (29.12.2026)
 
 - Die Suche beim Hinzufügen kennt Genre und Jahr. Beides geht auch ohne Interpret und Titel, dann zeigt die App Alben zum Stöbern.

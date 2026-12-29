@@ -7,8 +7,8 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{
-    DiscogsDatabase, Filter, Master, Masters, Pressing, Pressings, ReleaseDatabase, ReleaseDetails,
-    Result, Source, Track,
+    DiscogsDatabase, Filter, Master, Masters, Offers, Pressing, Pressings, Price, ReleaseDatabase,
+    ReleaseDetails, Result, Source, Track,
     upstream::{HttpFactory, Limit, Upstream, lifetime},
 };
 use crate::{barcode::Barcode, config::Config};
@@ -168,6 +168,26 @@ impl DiscogsDatabase for Discogs {
             has_more: page < answer.pagination.pages.min(MAX_BROWSE_PAGES),
         })
     }
+
+    async fn offers(&self, release_id: i64, currency: &str) -> Result<Offers> {
+        let answer: OffersAnswer = self
+            .api
+            .get_json(
+                &format!("/marketplace/stats/{release_id}"),
+                &[("curr_abbr", currency)],
+                lifetime::OFFERS,
+            )
+            .await?;
+        Ok(Offers {
+            count: answer.num_for_sale.unwrap_or(0),
+            lowest_price: answer.lowest_price.and_then(|price| {
+                Some(Price {
+                    cents: format!("{:.0}", price.value * 100.0).parse().ok()?,
+                    currency: price.currency,
+                })
+            }),
+        })
+    }
 }
 
 fn year_parameter(filter: &Filter) -> String {
@@ -181,6 +201,19 @@ fn filled_in<'a>(parameters: &[&[(&'a str, &'a str)]]) -> Vec<(&'a str, &'a str)
         .into_iter()
         .filter(|(_, value)| !value.is_empty())
         .collect()
+}
+
+/// Both are missing if there is nothing for sale or if the release must not be sold.
+#[derive(Debug, Deserialize)]
+struct OffersAnswer {
+    num_for_sale: Option<i64>,
+    lowest_price: Option<PriceAnswer>,
+}
+
+#[derive(Debug, Deserialize)]
+struct PriceAnswer {
+    value: f64,
+    currency: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -664,6 +697,37 @@ mod tests {
             assert_eq!(request.query["year"], "2026");
             assert_eq!(request.query["format"], "Vinyl");
         }
+    }
+
+    #[tokio::test]
+    async fn knows_what_is_for_sale() {
+        let (mock, discogs) = client().await;
+        mock.reply(
+            "/marketplace/stats/1",
+            r#"{"lowest_price":{"currency":"CHF","value":18.29},"num_for_sale":26,"blocked_from_sale":false}"#,
+        );
+        mock.reply(
+            "/marketplace/stats/2",
+            r#"{"lowest_price":null,"num_for_sale":null,"blocked_from_sale":true}"#,
+        );
+        assert_eq!(
+            discogs.offers(1, "CHF").await.unwrap(),
+            Offers {
+                count: 26,
+                lowest_price: Some(Price {
+                    cents: 1829,
+                    currency: "CHF".to_owned()
+                }),
+            }
+        );
+        assert_eq!(mock.requests()[0].query["curr_abbr"], "CHF");
+        assert_eq!(
+            discogs.offers(2, "CHF").await.unwrap(),
+            Offers {
+                count: 0,
+                lowest_price: None
+            }
+        );
     }
 
     #[tokio::test]

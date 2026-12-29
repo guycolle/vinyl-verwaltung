@@ -7,7 +7,7 @@ use chrono_tz::Tz;
 
 use crate::{
     error::ApiError,
-    sources::{Completion, Facts, Recognition, SourceError},
+    sources::{Completion, Facts, Recognition, Shop, SourceError, WantedRecord},
     state::App,
 };
 
@@ -22,6 +22,18 @@ pub async fn recognize(app: &App, user_id: i64, jpeg: &[u8]) -> Result<Recogniti
 /// Writes a short text from facts.
 pub async fn describe(app: &App, user_id: i64, facts: &Facts<'_>) -> Result<String, ApiError> {
     call(app, user_id, || app.sources.language_model.describe(facts)).await
+}
+
+/// Searches the web for shops that offer a record.
+pub async fn find_shops(
+    app: &App,
+    user_id: i64,
+    record: &WantedRecord<'_>,
+) -> Result<Vec<Shop>, ApiError> {
+    call(app, user_id, || {
+        app.sources.language_model.find_shops(record)
+    })
+    .await
 }
 
 type Call<'a, T> = Pin<Box<dyn Future<Output = Result<Completion<T>, SourceError>> + Send + 'a>>;

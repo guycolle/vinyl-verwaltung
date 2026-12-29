@@ -94,13 +94,22 @@ async fn check_tries_all_services_and_notices_empty_answers() {
     services
         .lastfm
         .reply("/", include_str!("../fixtures/lastfm/album.json"));
-    services.openrouter.reply(
-        "/chat/completions",
-        include_str!("../fixtures/openrouter/recognition.json"),
+    services.discogs.reply(
+        "/marketplace/stats/249504",
+        r#"{"lowest_price":{"currency":"CHF","value":2.5},"num_for_sale":58,"blocked_from_sale":false}"#,
     );
+    services.openrouter.on("/chat/completions", |request| {
+        let is_search = String::from_utf8_lossy(&request.body).contains("openrouter:web_search");
+        Reply::ok(if is_search {
+            include_str!("../fixtures/openrouter/shops.json")
+        } else {
+            include_str!("../fixtures/openrouter/recognition.json")
+        })
+    });
     let config = &app.state.config;
     assert!(check::run(config).await.unwrap());
-    assert_eq!(services.openrouter.requests().len(), 1);
+    // The photo and the search for shops.
+    assert_eq!(services.openrouter.requests().len(), 2);
     assert_eq!(services.images.requests_for(COVER_PATH).len(), 1);
 
     // Only the services that ask for a contact get it.
@@ -134,7 +143,7 @@ async fn check_tries_all_services_and_notices_empty_answers() {
         .discogs
         .reply_in_turn("/releases/249504", vec![Reply::status(401, "{}")]);
     assert!(!check::run(config).await.unwrap());
-    assert_eq!(services.openrouter.requests().len(), 3);
+    assert_eq!(services.openrouter.requests().len(), 6);
     services.discogs.reply("/releases/249504", release.as_str());
 
     services.openrouter.reply_in_turn(

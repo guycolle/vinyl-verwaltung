@@ -6,11 +6,11 @@ use crate::{
     auth::OidcClient,
     config::Config,
     db, images,
-    sources::{Filter, Pressing, ReleaseDetails, SourceError, Sources},
+    sources::{Filter, Pressing, ReleaseDetails, SourceError, Sources, WantedRecord},
 };
 
 /// A well-known release that is also the example in the documentation of Discogs.
-const DISCOGS_RELEASE: &str = "249504";
+const DISCOGS_ID: i64 = 249_504;
 /// Every service has this album. An empty answer means that the app cannot read the answers.
 const ARTIST: &str = "Nirvana";
 const TITLE: &str = "Nevermind";
@@ -62,7 +62,12 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
             ))
         }),
     );
-    let release = sources.discogs.release(DISCOGS_RELEASE).await;
+    let offers = sources.discogs.offers(DISCOGS_ID, "CHF").await;
+    report.source(
+        "Discogs, Angebote",
+        offers.map(|offers| Some(format!("{} Exemplare zu kaufen", offers.count))),
+    );
+    let release = sources.discogs.release(&DISCOGS_ID.to_string()).await;
     let cover_url = release.as_ref().ok().and_then(|r| r.cover_url.clone());
     report.source(
         "Discogs, Platte",
@@ -141,6 +146,32 @@ pub async fn run(config: &Config) -> anyhow::Result<bool> {
             }
             report.source(&name, Err(error));
         }
+    }
+    let record = WantedRecord {
+        artist: ARTIST,
+        title: TITLE,
+        label: None,
+        catalog_number: None,
+    };
+    let name = "OpenRouter, Websuche nach Shops";
+    match sources.language_model.find_shops(&record).await {
+        Ok(completion) => report.line(
+            name,
+            match completion.answer {
+                Ok(shops) if shops.is_empty() => {
+                    Err("antwortet, aber ohne Shop für ein bekanntes Album".to_owned())
+                }
+                Ok(shops) => {
+                    let confirmed = shops.iter().filter(|shop| shop.is_confirmed).count();
+                    Ok(format!(
+                        "{} Shops gefunden, davon {confirmed} aus der Suche bestätigt",
+                        shops.len()
+                    ))
+                }
+                Err(error) => Err(error.to_string()),
+            },
+        ),
+        Err(error) => report.source(name, Err(error)),
     }
     Ok(report.is_ok)
 }

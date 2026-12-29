@@ -62,6 +62,21 @@ pub async fn find_by_release(
     .await
 }
 
+/// The release of an entry of this user.
+pub async fn release_id(
+    db: &SqlitePool,
+    user_id: i64,
+    id: i64,
+) -> Result<Option<i64>, sqlx::Error> {
+    sqlx::query_scalar!(
+        "SELECT release_id FROM wishlist_items WHERE id = ? AND user_id = ?",
+        id,
+        user_id
+    )
+    .fetch_optional(db)
+    .await
+}
+
 /// Adds a release, or changes the note if it is already on the list.
 ///
 /// Returns `None` if the release does not exist.

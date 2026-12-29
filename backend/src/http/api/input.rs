@@ -10,7 +10,7 @@ use crate::{
 
 pub const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
 
-const DEFAULT_CURRENCY: &str = "CHF";
+pub const DEFAULT_CURRENCY: &str = "CHF";
 const MAX_SHOP: usize = 100;
 const MAX_NOTES: usize = 5000;
 const MAX_PRICE_CENTS: i64 = 100_000_000;

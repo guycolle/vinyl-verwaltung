@@ -49,6 +49,8 @@ async fn protects_records_of_other_users() {
         (Method::PUT, format!("/api/wishlist/{wish}")),
         (Method::DELETE, format!("/api/wishlist/{wish}")),
         (Method::POST, format!("/api/wishlist/{wish}/purchase")),
+        (Method::GET, format!("/api/wishlist/{wish}/offers")),
+        (Method::POST, format!("/api/wishlist/{wish}/shops")),
     ] {
         let answer = bert
             .request(method.clone(), &path, Some(body.clone()))

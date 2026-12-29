@@ -10,9 +10,10 @@ const messages: Record<string, string> = {
   source_busy: "Die Musikdatenbank ist überlastet. Versuche es in einer Minute noch einmal.",
   source_unavailable: "Die Musikdatenbank antwortet nicht. Versuche es später noch einmal.",
   ai_limit_reached:
-    "Dein Tageslimit für die KI ist erreicht. Barcode und Titelsuche funktionieren weiterhin, morgen auch wieder die Fotos.",
-  ai_unavailable: "Die Bilderkennung ist nicht erreichbar. Versuche es später noch einmal.",
-  ai_unusable: "Die KI hat keine brauchbare Antwort gegeben. Versuche es mit einem anderen Foto.",
+    "Dein Tageslimit für die KI ist erreicht. Morgen geht es weiter. Barcode und Titelsuche funktionieren auch ohne KI.",
+  ai_unavailable: "Die KI ist nicht erreichbar. Versuche es später noch einmal.",
+  ai_unusable:
+    "Die KI hat keine brauchbare Antwort gegeben. Versuche es noch einmal, bei einem Foto mit einer anderen Aufnahme.",
   too_many_requests: "Das waren viele Anfragen in kurzer Zeit. Warte eine Minute und versuche es noch einmal.",
 };
 

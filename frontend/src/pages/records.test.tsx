@@ -190,6 +190,86 @@ test("moves a wish into the collection", async () => {
   expect(bodies(backend, "POST /api/wishlist/4/purchase")).toMatchObject([{ price_cents: 4000, currency: "CHF" }]);
 });
 
+const offers = {
+  count: 26,
+  lowest_price_cents: 1850,
+  currency: "CHF",
+  url: "https://www.discogs.com/sell/release/1",
+  all_pressings_url: "https://www.discogs.com/sell/list?master_id=2",
+};
+
+async function openBuyDialog(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: /Jetzt kaufen/ }));
+  return within(screen.getByRole("dialog"));
+}
+
+test("searches for shops only after a click and only once", async () => {
+  const backend = mockBackend({
+    ...base,
+    "GET /api/wishlist": { json: [wish] },
+    "GET /api/wishlist/4/offers": { json: offers },
+    "POST /api/wishlist/4/shops": {
+      json: { shops: [{ name: "Rillenladen", url: "https://www.rillen.example/eis", is_confirmed: true }] },
+    },
+  });
+  const user = userEvent.setup();
+  renderApp("/wunschliste");
+  await screen.findByRole("button", { name: /Jetzt kaufen/ });
+  const searches = () => bodies(backend, "POST /api/wishlist/4/shops").length;
+  expect(searches()).toBe(0);
+
+  const dialog = await openBuyDialog(user);
+  const shop = await dialog.findByRole("link", { name: /Rillenladen/ });
+  expect(shop).toHaveAttribute("href", "https://www.rillen.example/eis");
+  expect(dialog.getByText("rillen.example")).toBeVisible();
+  expect(dialog.queryByText(/nicht geprüft/)).not.toBeInTheDocument();
+  expect(await dialog.findByText("26 Angebote für diese Pressung, ab CHF 18.50")).toBeVisible();
+
+  await user.click(dialog.getByRole("button", { name: "Schliessen" }));
+  await openBuyDialog(user);
+  expect(await screen.findByRole("link", { name: /Rillenladen/ })).toBeVisible();
+  expect(searches()).toBe(1);
+});
+
+test("points out shops that nobody has checked", async () => {
+  mockBackend({
+    ...base,
+    "GET /api/wishlist": { json: [wish] },
+    "GET /api/wishlist/4/offers": { json: null },
+    "POST /api/wishlist/4/shops": {
+      json: { shops: [{ name: "Rillenladen", url: "https://rillen.example/eis", is_confirmed: false }] },
+    },
+  });
+  renderApp("/wunschliste");
+  const dialog = await openBuyDialog(userEvent.setup());
+  expect(await dialog.findByText(/Die Adressen sind nicht geprüft/)).toBeVisible();
+  await waitFor(() => {
+    expect(dialog.queryByRole("heading", { name: "Discogs" })).not.toBeInTheDocument();
+  });
+});
+
+test("offers another way when the search for shops fails or finds nothing", async () => {
+  let limit = true;
+  mockBackend({
+    ...base,
+    "GET /api/wishlist": { json: [wish] },
+    "GET /api/wishlist/4/offers": { json: { ...offers, count: 0, lowest_price_cents: null, currency: null } },
+    "POST /api/wishlist/4/shops": () =>
+      limit ? { status: 429, json: { code: "ai_limit_reached" } } : { json: { shops: [] } },
+  });
+  const user = userEvent.setup();
+  renderApp("/wunschliste");
+  const dialog = await openBuyDialog(user);
+  expect(await dialog.findByRole("alert")).toHaveTextContent("Dein Tageslimit für die KI ist erreicht.");
+  const search = dialog.getByRole("link", { name: /bei Google suchen/ });
+  expect(search.getAttribute("href")).toContain("https://www.google.com/search?q=");
+  expect(await dialog.findByText("Diese Pressung bietet dort gerade niemand an.")).toBeVisible();
+
+  limit = false;
+  await user.click(dialog.getByRole("button", { name: "Noch einmal versuchen" }));
+  expect(await dialog.findByText("Die Suche hat keinen Shop mit diesem Album gefunden.")).toBeVisible();
+});
+
 test("changes the note of a wish and deletes it", async () => {
   let entries = [wish];
   const backend = mockBackend({

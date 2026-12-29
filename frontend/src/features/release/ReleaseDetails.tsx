@@ -1,4 +1,3 @@
-import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useDescription } from "../../api/catalog";
@@ -7,6 +6,7 @@ import type { ReleaseView } from "../../api/generated/ReleaseView";
 import type { TrackView } from "../../api/generated/TrackView";
 import { countryName, genreName } from "../../lib/labels";
 import { Cover } from "../../ui/Cover";
+import { OutsideLink } from "../../ui/OutsideLink";
 
 type Props = {
   release: ReleaseView;
@@ -162,15 +162,5 @@ function Origin({ release }: { release: ReleaseView }) {
         {release.source === "discogs" ? "Discogs" : "MusicBrainz"}
       </OutsideLink>
     </p>
-  );
-}
-
-function OutsideLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer" className="outside">
-      {children}
-      <ExternalLink aria-hidden size={14} />
-      <span className="visually-hidden"> (öffnet ein neues Fenster)</span>
-    </a>
   );
 }

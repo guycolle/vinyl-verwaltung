@@ -52,6 +52,8 @@ pub fn routes() -> Router<AppState> {
             put(wishlist::update).delete(wishlist::delete),
         )
         .route("/wishlist/{id}/purchase", post(wishlist::purchase))
+        .route("/wishlist/{id}/offers", get(wishlist::offers))
+        .route("/wishlist/{id}/shops", post(wishlist::find_shops))
         .merge(uploads)
 }
 

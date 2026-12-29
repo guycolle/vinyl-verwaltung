@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT release_id FROM wishlist_items WHERE id = ? AND user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "release_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "wishlist_items",
+            "name": "release_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "5012ebb3c0e3ae423ac0ca192239df27e732cbe10d0347aa952dfdf0007ed535"
+}

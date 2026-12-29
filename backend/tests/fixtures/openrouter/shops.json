@@ -1,0 +1,64 @@
+{
+  "id": "gen-1766900001-example",
+  "provider": "Example",
+  "model": "vendor/vision-model",
+  "object": "chat.completion",
+  "created": 1766900001,
+  "choices": [
+    {
+      "logprobs": null,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"shops\": [{\"name\": \"Rillenladen\", \"url\": \"https://www.rillenladen.example/lp/unter-dem-eis\"}, {\"name\": \"Plattenkiste\", \"url\": \"https://plattenkiste.example/artikel?id=4711\"}]}",
+        "refusal": null,
+        "reasoning": null,
+        "annotations": [
+          {
+            "type": "url_citation",
+            "url_citation": {
+              "url": "https://www.rillenladen.example/lp/unter-dem-eis",
+              "title": "Marta Quell, Unter dem Eis",
+              "content": "LP, 180 g",
+              "start_index": 0,
+              "end_index": 0
+            }
+          },
+          {
+            "type": "url_citation",
+            "url_citation": {
+              "url": "https://plattenkiste.example/artikel?id=4711",
+              "title": "Marta Quell, Unter dem Eis",
+              "content": "LP, 180 g",
+              "start_index": 0,
+              "end_index": 0
+            }
+          },
+          {
+            "type": "url_citation",
+            "url_citation": {
+              "url": "https://magazin.example/kritik/unter-dem-eis",
+              "title": "Marta Quell, Unter dem Eis",
+              "content": "LP, 180 g",
+              "start_index": 0,
+              "end_index": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 6120,
+    "completion_tokens": 148,
+    "total_tokens": 6268,
+    "cost": 0.0131,
+    "server_tool_use_details": {
+      "tool_calls_requested": 1,
+      "tool_calls_executed": 1,
+      "web_search_requests": 1
+    }
+  }
+}

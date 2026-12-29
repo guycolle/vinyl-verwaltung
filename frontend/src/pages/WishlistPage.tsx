@@ -1,10 +1,11 @@
-import { NotebookPen, ShoppingBag, Trash2 } from "lucide-react";
+import { NotebookPen, ShoppingBag, Store, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import type { WishlistEntry } from "../api/generated/WishlistEntry";
 import { errorMessage } from "../api/messages";
 import { useDeleteWish, usePurchaseWish, useUpdateWish, useWishlist } from "../api/wishlist";
+import { BuyDialog } from "../features/purchase/BuyDialog";
 import { PurchaseForm } from "../features/purchase/PurchaseForm";
 import { count } from "../lib/format";
 import { joinParts } from "../lib/text";
@@ -49,7 +50,7 @@ export function WishlistPage() {
 }
 
 function Wish({ entry }: { entry: WishlistEntry }) {
-  const [open, setOpen] = useState<"purchase" | "notes" | "delete" | null>(null);
+  const [open, setOpen] = useState<"buy" | "purchase" | "notes" | "delete" | null>(null);
   const close = () => {
     setOpen(null);
   };
@@ -67,6 +68,16 @@ function Wish({ entry }: { entry: WishlistEntry }) {
         {entry.notes && <p className="wish-notes">{entry.notes}</p>}
       </div>
       <div className="wish-actions">
+        <button
+          type="button"
+          className="button wish-buy"
+          onClick={() => {
+            setOpen("buy");
+          }}
+        >
+          <Store aria-hidden size={18} />
+          Jetzt kaufen<span className="visually-hidden">: {entry.title}</span>
+        </button>
         <button
           type="button"
           className="button"
@@ -98,6 +109,7 @@ function Wish({ entry }: { entry: WishlistEntry }) {
           <Trash2 aria-hidden size={18} />
         </button>
       </div>
+      {open === "buy" && <BuyDialog entry={entry} onClose={close} />}
       {open === "purchase" && <PurchaseDialog entry={entry} onClose={close} />}
       {open === "notes" && <NotesDialog entry={entry} onClose={close} />}
       {open === "delete" && <DeleteDialog entry={entry} onClose={close} />}

@@ -10,7 +10,16 @@ use super::{
     extract::{self, Path},
     input::{self, PurchaseInput},
 };
-use crate::{auth::CurrentUser, covers::Size, error::ApiError, state::AppState, wishlist};
+use crate::{
+    ai,
+    auth::CurrentUser,
+    covers::Size,
+    error::ApiError,
+    releases::{self, Release},
+    sources::{Shop, SourceError, WantedRecord},
+    state::{App, AppState},
+    wishlist,
+};
 
 #[derive(Debug, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(export))]
@@ -106,4 +115,80 @@ pub async fn purchase(
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+/// Copies for sale at Discogs.
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+pub struct OffersView {
+    /// Of exactly this pressing.
+    count: i64,
+    lowest_price_cents: Option<i64>,
+    currency: Option<String>,
+    url: String,
+    /// Not set if there is only one pressing.
+    all_pressings_url: Option<String>,
+}
+
+/// `null` if Discogs does not know the record.
+pub async fn offers(
+    State(app): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<Option<OffersView>>, ApiError> {
+    let release = wanted(&app, user.id, id).await?;
+    let Some(discogs_id) = release.discogs_release_id else {
+        return Ok(Json(None));
+    };
+    let currency = input::DEFAULT_CURRENCY;
+    let offers = match app.sources.discogs.offers(discogs_id, currency).await {
+        Ok(offers) => offers,
+        Err(SourceError::NotFound { .. }) => return Ok(Json(None)),
+        Err(error) => return Err(error.into()),
+    };
+    let (lowest_price_cents, currency) = offers
+        .lowest_price
+        .map(|price| (price.cents, price.currency))
+        .unzip();
+    Ok(Json(Some(OffersView {
+        count: offers.count,
+        lowest_price_cents,
+        currency,
+        url: format!("https://www.discogs.com/sell/release/{discogs_id}"),
+        all_pressings_url: release
+            .discogs_master_id
+            .map(|id| format!("https://www.discogs.com/sell/list?master_id={id}&format=Vinyl")),
+    })))
+}
+
+#[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+pub struct ShopList {
+    shops: Vec<Shop>,
+}
+
+/// Searches the web. `POST`, because every call has a price.
+pub async fn find_shops(
+    State(app): State<AppState>,
+    user: CurrentUser,
+    Path(id): Path<i64>,
+) -> Result<Json<ShopList>, ApiError> {
+    let release = wanted(&app, user.id, id).await?;
+    let record = WantedRecord {
+        artist: &release.artist,
+        title: &release.title,
+        label: release.label.as_deref(),
+        catalog_number: release.catalog_number.as_deref(),
+    };
+    let shops = ai::find_shops(&app, user.id, &record).await?;
+    Ok(Json(ShopList { shops }))
+}
+
+async fn wanted(app: &App, user_id: i64, id: i64) -> Result<Release, ApiError> {
+    let release_id = wishlist::release_id(&app.db, user_id, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    releases::find(&app.db, release_id)
+        .await?
+        .ok_or(ApiError::NotFound)
 }

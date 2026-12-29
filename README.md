@@ -122,7 +122,7 @@ Diesen Schritt nicht auslassen. Bei der Entwicklung waren die Dienste nicht erre
 docker exec vinyl-verwaltung vinyl-verwaltung check-sources
 ```
 
-Er fragt jeden Dienst mit den eingetragenen Zugangsdaten nach einem bekannten Album, inklusive eines bezahlten Aufrufs des KI-Modells (Bruchteile eines Rappens bis wenige Rappen), und verändert keine Daten. Meldet er «ohne Treffer für ein bekanntes Album», passt die App nicht zum Format des Diensts. Danach die App im Browser öffnen und anmelden. Erst dabei zeigt sich, ob der Clientschlüssel von Entra stimmt.
+Er fragt jeden Dienst mit den eingetragenen Zugangsdaten nach einem bekannten Album, inklusive zweier bezahlter Aufrufe des KI-Modells, einer davon mit Websuche (zusammen wenige Rappen), und verändert keine Daten. Meldet er «ohne Treffer für ein bekanntes Album», passt die App nicht zum Format des Diensts. Danach die App im Browser öffnen und anmelden. Erst dabei zeigt sich, ob der Clientschlüssel von Entra stimmt.
 
 Auf dem Telefon lässt sich die App installieren: iPhone in Safari über «Teilen» → «Zum Home-Bildschirm», Android in Chrome über das Menü → «App installieren».
 
@@ -146,7 +146,11 @@ Auf dem Telefon lässt sich die App installieren: iPhone in Safari über «Teile
 | `DATA_DIR` | nein | Vorgabe `/data`, im Container nicht ändern |
 | `RUST_LOG` | nein | Umfang der Logs, Vorgabe `info` |
 
-Die KI kommt an zwei Stellen zum Einsatz: beim Erkennen eines Fotos und für eine Beschreibung, wenn weder Wikipedia noch Last.fm eine hat. Beides zählt zum Tageslimit. Titellisten, Genres und Pressungsdaten stammen nie von der KI.
+Die KI kommt an drei Stellen zum Einsatz: beim Erkennen eines Fotos, für eine Beschreibung, wenn weder Wikipedia noch Last.fm eine hat, und bei «Jetzt kaufen» auf der Wunschliste. Alle drei zählen zum Tageslimit.
+
+«Jetzt kaufen» sucht über OpenRouter im Web nach Shops, die in die Schweiz liefern. Die Suche startet erst beim Klick, macht höchstens zwei Suchanfragen und kostet je nach Modell einige Rappen. Das Modell muss dafür «tools» beherrschen. Die App zeigt nur Seiten, die in den Treffern der Suchmaschine vorkommen. Liefert OpenRouter die Treffer nicht mit, erscheinen die Links mit dem Hinweis, dass sie nicht geprüft sind. Anzahl und tiefster Preis der Angebote auf Discogs kommen von der Schnittstelle von Discogs, ohne KI.
+
+Titellisten, Genres und Pressungsdaten stammen nie von der KI.
 
 ## Backup und Restore
 
@@ -202,7 +206,7 @@ Das Image enthält keine Shell. «Console» in Unraid funktioniert deshalb nicht
 - **Discogs:** Diese App verwendet die Schnittstelle von Discogs, gehört aber nicht zu Discogs und wird von Discogs weder unterstützt noch empfohlen. «Discogs» ist eine Marke der Zink Media, LLC. Die App zeigt diesen Hinweis auf der Kontoseite, mit dem englischen Originaltext zum Aufklappen, und verlinkt bei jeder Platte die Quelle. Die Anforderungen verlangen einen Cache von 30 Tagen und lokale Cover. Die [Nutzungsbedingungen](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) verlangen für einen Teil der Daten kürzere Fristen und schränken die Nutzung von Bildern ein. Lies sie, bevor du die App über den privaten Rahmen hinaus betreibst. Die Fristen stehen im Modul `lifetime` in `backend/src/sources/upstream.rs`. Platten in einer Sammlung bleiben unabhängig davon gespeichert.
 - **MusicBrainz:** höchstens eine Anfrage pro Sekunde, das hält die App ein. Kontaktangabe über `API_CONTACT`.
 - **Wikipedia und Last.fm:** Texte unter CC BY-SA. Die App nennt Quelle und Lizenz.
-- **OpenRouter:** erhält das verkleinerte Foto ohne Metadaten sowie Interpret, Titel und Eckdaten für Beschreibungen. Keine Angaben zu Benutzern, auch nicht `API_CONTACT`.
+- **OpenRouter:** erhält das verkleinerte Foto ohne Metadaten sowie Interpret, Titel und Eckdaten für Beschreibungen und die Suche nach Shops. Die Websuche führt Exa im Auftrag von OpenRouter aus. Keine Angaben zu Benutzern, auch nicht `API_CONTACT`.
 
 ## Entwicklung
 
@@ -244,6 +248,7 @@ Stand 28.12.2026:
 - Beschreibungen kommen zuerst von der deutschen Wikipedia, dann von Last.fm, dann von der englischen Wikipedia, zuletzt von der KI. Die KI schreibt nur, wenn keine der Quellen vorübergehend ausgefallen ist.
 - «Nach Titel oder Genre suchen» ist ein zusätzlicher Weg zum Hinzufügen, für Platten ohne Barcode und ohne Kamera.
 - Die Suche nur mit Genre oder Jahr zeigt Alben von Discogs, 50 pro Seite. Discogs legt ein Album erst an, wenn es mehrere Pressungen hat. Alben mit einer einzigen Pressung fehlen deshalb in dieser Liste, mit Interpret oder Titel findet man sie. Ohne Jahr verlangt die App die neuesten zuerst. Diese Sortierung steht nicht in der Dokumentation von Discogs, `check-sources` zeigt beim ersten Album das Jahr.
+- «Jetzt kaufen» auf der Wunschliste ist neu. Die Websuche von OpenRouter («server tools») ist laut Anbieter noch in der Beta-Phase.
 - Die Testdaten («Fixtures») sind nur zum Teil aufgezeichnete Antworten, weil die Dienste bei der Entwicklung nicht erreichbar waren. MusicBrainz, Wikipedia, OpenRouter und zwei Dateien von Discogs sind von Hand geschrieben, Last.fm ist aus XML umgewandelt. `check-sources` prüft die echten Dienste.
 - Von Hand erfasste Platten stehen im gemeinsamen Katalog. Wer angemeldet ist und die Nummer kennt, kann Titel, Titelliste und Cover abrufen, aber nicht sehen, wem die Platte gehört. Kaufangaben und Notizen bleiben privat.
 - Den Shop wählt man aus einer Liste der bisherigen Einträge statt mit Autovervollständigung, weil Telefone deren Vorschläge kaum zeigen. Ein Shop verschwindet aus der Liste, sobald keine Platte ihn mehr nennt.

@@ -222,3 +222,116 @@ async fn describes_only_from_the_given_facts() {
             .contains("ausschliesslich")
     );
 }
+
+const EIS: WantedRecord<'_> = WantedRecord {
+    artist: "Marta Quell",
+    title: "Unter dem Eis",
+    label: Some("Nordton"),
+    catalog_number: None,
+};
+
+/// Shops from an answer with this text and these search results.
+async fn find_shops(text: &str, found: &[&str]) -> std::result::Result<Vec<Shop>, Malformed> {
+    let service = MockService::start().await;
+    let mut answer: Value = serde_json::from_str(&answering(text)).unwrap();
+    let annotations = found.iter().map(|url| {
+        json!({ "type": "url_citation", "url_citation": { "url": url, "title": "", "start_index": 0, "end_index": 0 } })
+    });
+    answer["choices"][0]["message"]["annotations"] = annotations.collect();
+    service.reply(PATH, answer.to_string());
+    client(&service)
+        .await
+        .find_shops(&EIS)
+        .await
+        .unwrap()
+        .answer
+}
+
+fn names(shops: &[Shop]) -> Vec<&str> {
+    shops.iter().map(|shop| &*shop.name).collect()
+}
+
+#[tokio::test]
+async fn searches_the_web_for_shops() {
+    let service = MockService::start().await;
+    service.reply(
+        PATH,
+        include_str!("../../tests/fixtures/openrouter/shops.json"),
+    );
+    let completion = client(&service).await.find_shops(&EIS).await.unwrap();
+    assert_eq!(completion.usage.prompt_tokens, 6120);
+    let shop = |name: &str, url: &str| Shop {
+        name: name.to_owned(),
+        url: url.to_owned(),
+        is_confirmed: true,
+    };
+    assert_eq!(
+        completion.answer.unwrap(),
+        [
+            shop(
+                "Rillenladen",
+                "https://www.rillenladen.example/lp/unter-dem-eis"
+            ),
+            shop(
+                "Plattenkiste",
+                "https://plattenkiste.example/artikel?id=4711"
+            ),
+        ]
+    );
+
+    let body: Value = serde_json::from_slice(&service.requests()[0].body).unwrap();
+    assert_eq!(body["tools"][0]["type"], "openrouter:web_search");
+    assert_eq!(body["tools"][0]["parameters"]["max_uses"], 2);
+    assert!(body.get("response_format").is_none());
+    assert_eq!(body["provider"]["data_collection"], "deny");
+    assert_eq!(
+        serde_json::from_str::<Value>(body["messages"][1]["content"].as_str().unwrap()).unwrap(),
+        json!({ "artist": "Marta Quell", "title": "Unter dem Eis", "label": "Nordton", "catalog_number": null })
+    );
+}
+
+#[tokio::test]
+async fn drops_shops_that_the_search_did_not_find() {
+    let text = r#"{"shops":[
+        {"name":"Echt","url":"https://echt.example/eis/"},
+        {"name":"Erfunden","url":"https://erfunden.example/eis"},
+        {"name":"Falsche Seite","url":"https://www.andere.example/geraten"}
+    ]}"#;
+    let found = [
+        "https://www.echt.example/eis",
+        "https://andere.example/richtig",
+    ];
+    let shops = find_shops(text, &found).await.unwrap();
+    assert_eq!(names(&shops), ["Echt"]);
+    assert!(shops[0].is_confirmed);
+
+    // Without search results nothing can be compared.
+    let shops = find_shops(text, &[]).await.unwrap();
+    assert_eq!(names(&shops), ["Echt", "Erfunden", "Falsche Seite"]);
+    assert!(shops.iter().all(|shop| !shop.is_confirmed));
+}
+
+#[tokio::test]
+async fn links_only_to_public_pages_and_once_per_shop() {
+    let text = r#"{"shops":[
+        {"name":"Skript","url":"javascript:alert(1)"},
+        {"name":"Datei","url":"file:///etc/passwd"},
+        {"name":"Im Haus","url":"http://192.168.1.1/admin"},
+        {"name":"Lokal","url":"http://localhost/"},
+        {"name":"Getarnt","url":"https://echt.example@boese.example/"},
+        {"name":"Discogs","url":"https://www.discogs.com/sell/release/1"},
+        {"name":"","url":"https://www.laden.example/a"},
+        {"name":"Laden","url":"https://laden.example/b"}
+    ]}"#;
+    let shops = find_shops(text, &[]).await.unwrap();
+    assert_eq!(names(&shops), ["laden.example"]);
+}
+
+#[tokio::test]
+async fn understands_shops_with_text_around_them() {
+    let text = "Hier die Liste:\n```json\n{\"shops\": []}\n```";
+    assert_eq!(find_shops(text, &[]).await.unwrap(), []);
+    for text in ["Ich habe nichts gefunden.", "} {", r#"{"laeden":[]}"#] {
+        find_shops(text, &[]).await.unwrap_err();
+    }
+}

@@ -40,10 +40,14 @@ async fn demo() {
         )
     });
     app.services.wikipedia.reply("/de", article());
-    app.services.openrouter.reply(
-        "/chat/completions",
-        include_str!("../fixtures/openrouter/recognition.json"),
-    );
+    app.services.openrouter.on("/chat/completions", |request| {
+        let is_search = String::from_utf8_lossy(&request.body).contains("openrouter:web_search");
+        Reply::ok(if is_search {
+            include_str!("../fixtures/openrouter/shops.json")
+        } else {
+            include_str!("../fixtures/openrouter/recognition.json")
+        })
+    });
 
     let session = app.login(ANNA).await;
     for (id, album) in (1..).zip(ALBUMS) {
@@ -297,6 +301,10 @@ fn know(app: &TestApp, id: u32, album: &Album) {
     app.services
         .discogs
         .reply(&format!("/releases/{id}"), release.to_string());
+    app.services.discogs.reply(
+        &format!("/marketplace/stats/{id}"),
+        json!({ "num_for_sale": 2 * id, "lowest_price": { "currency": "CHF", "value": 24.5 }, "blocked_from_sale": false }).to_string(),
+    );
 }
 
 /// The albums of a genre or a year, newest first, in short pages.

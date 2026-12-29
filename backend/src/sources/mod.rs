@@ -164,6 +164,19 @@ pub struct Masters {
     pub has_more: bool,
 }
 
+/// Copies of a pressing that are for sale at Discogs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Offers {
+    pub count: i64,
+    pub lowest_price: Option<Price>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Price {
+    pub cents: i64,
+    pub currency: String,
+}
+
 /// Discogs additionally knows all pressings of an album.
 #[async_trait]
 pub trait DiscogsDatabase: ReleaseDatabase {
@@ -171,6 +184,8 @@ pub trait DiscogsDatabase: ReleaseDatabase {
     async fn pressings(&self, master_id: i64) -> Result<Pressings>;
     /// Albums on vinyl, without knowing the artist or the title. The first page is 1.
     async fn browse(&self, filter: &Filter, page: u32) -> Result<Masters>;
+    /// What is for sale on the marketplace right now, with prices in this currency.
+    async fn offers(&self, release_id: i64, currency: &str) -> Result<Offers>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -224,6 +239,25 @@ pub struct Facts<'a> {
     pub tracks: Vec<&'a str>,
 }
 
+/// The record for which shops are wanted.
+#[derive(Debug, Clone, Serialize)]
+pub struct WantedRecord<'a> {
+    pub artist: &'a str,
+    pub title: &'a str,
+    pub label: Option<&'a str>,
+    pub catalog_number: Option<&'a str>,
+}
+
+/// A page of a shop that offers the wanted record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(export))]
+pub struct Shop {
+    pub name: String,
+    pub url: String,
+    /// The search engine really returned this page. Otherwise the model may have made it up.
+    pub is_confirmed: bool,
+}
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 pub struct Usage {
     #[serde(default)]
@@ -262,6 +296,8 @@ pub trait LanguageModel: Debug + Send + Sync {
     fn model(&self) -> &str;
     async fn recognize(&self, jpeg: &[u8]) -> Result<Completion<Recognition>>;
     async fn describe(&self, facts: &Facts<'_>) -> Result<Completion<String>>;
+    /// Searches the web.
+    async fn find_shops(&self, record: &WantedRecord<'_>) -> Result<Completion<Vec<Shop>>>;
 }
 
 #[derive(Debug, Clone)]

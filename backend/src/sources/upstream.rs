@@ -22,6 +22,8 @@ pub mod lifetime {
 
     pub const SEARCH: Duration = Duration::from_secs(24 * 3600);
     pub const RELEASE: Duration = Duration::from_secs(30 * 24 * 3600);
+    /// Copies for sale come and go.
+    pub const OFFERS: Duration = Duration::from_secs(3600);
 }
 
 const TIMEOUT: Duration = Duration::from_secs(20);
