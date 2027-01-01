@@ -70,7 +70,7 @@ function Wish({ entry }: { entry: WishlistEntry }) {
       <div className="wish-actions">
         <button
           type="button"
-          className="button wish-buy"
+          className="button"
           onClick={() => {
             setOpen("buy");
           }}
