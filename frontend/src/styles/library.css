@@ -94,7 +94,7 @@
 .wish {
   container-type: inline-size;
   display: grid;
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: auto 1fr;
   grid-template-rows: 1fr auto;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -102,12 +102,12 @@
   overflow: hidden;
 }
 
+/* Square, with a margin: a long note makes the card higher than the cover. */
 .wish-cover {
   grid-row: 1 / -1;
-}
-
-.wish-cover .cover {
-  height: 100%;
+  align-self: start;
+  width: 8rem;
+  margin: var(--space-3) 0 var(--space-3) var(--space-3);
 }
 
 .wish-text {
@@ -157,10 +157,10 @@
 }
 
 /* Not enough space for everything beside the cover, so the buttons get the whole width below it. */
-@container (max-width: 31rem) {
+@container (max-width: 32.9rem) {
   .wish-cover {
     grid-row: 1;
-    min-height: 7rem;
+    width: 6.5rem;
   }
 
   .wish-text {

@@ -5,6 +5,7 @@ Die erste Stelle der Nummer steigt, wenn beim Update etwas von Hand zu tun ist, 
 ## 1.4.1 (1.1.2027)
 
 - «Jetzt kaufen» steht auf der Wunschliste neben «Gekauft».
+- Die Covers auf der Wunschliste sind quadratisch.
 
 ## 1.4.0 (29.12.2026)
 
